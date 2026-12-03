@@ -94,11 +94,13 @@ class ReminderScheduler(private val context: Context) {
     fun scheduleAll(tasks: List<TaskEntity>, events: List<EventEntity>, habits: List<HabitEntity>, persistDailyHour: Int?, persian: Boolean) {
         tasks.forEach { scheduleTask(it, persian) }
         events.forEach { event ->
+            val mins = event.reminderMinutes?.toInt() ?: 0
+            if (mins <= 0) return@forEach
             if (event.recurrence == Recurrence.NONE.name) {
                 scheduleEvent(event, persian)
             } else {
                 nextRecurringStart(event)?.let { next ->
-                    schedule("event", event.id, event.title, Fmt.time(next, persian), next - (event.reminderMinutes ?: 0) * 60_000L)
+                    schedule("event", event.id, event.title, Fmt.time(next, persian), next - mins * 60_000L)
                 }
             }
         }

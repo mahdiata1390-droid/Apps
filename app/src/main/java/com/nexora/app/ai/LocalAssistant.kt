@@ -70,13 +70,15 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
         if (sorted.isNotEmpty()) {
             sb.appendLine(t("Open tasks (${sorted.size}):", "کارهای باز (${sorted.size}):"))
             sorted.forEach { task ->
-                val due = task.dueAt?.let { " · ${Fmt.time(it, persian)}" } ?: ""
+                val due = task.dueAt?.let { localTime -> " · ${Fmt.time(localTime, persian)}" } ?: ""
                 sb.appendLine("• [${priorityLabel(task.priority)}] ${task.title}$due")
             }
         }
         if (overdueTasks.isNotEmpty()) {
             sb.appendLine(t("Overdue (${overdueTasks.size}):", "عقب‌افتاده (${overdueTasks.size}):"))
-            overdueTasks.take(5).forEach { sb.appendLine("• ${it.title} · ${Fmt.date(it.dueAt!!, persian)}") }
+            overdueTasks.take(5).forEach { overdue ->
+                sb.appendLine("• ${overdue.title} · ${Fmt.date(overdue.dueAt!!, persian)}")
+            }
         }
         sb.appendLine()
         sb.appendLine(t("Suggested plan — not applied yet:", "برنامه پیشنهادی — هنوز اعمال نشده:"))
@@ -111,7 +113,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             drafts += TaskDraft(
                 title = task.title,
                 description = t("Scheduled focus block (${Fmt.time(cursor.hour, cursor.minute, persian)}–${Fmt.time(end.hour, end.minute, persian)})", "بلوک تمرکز (${Fmt.time(cursor.hour, cursor.minute, persian)}–${Fmt.time(end.hour, end.minute, persian)})"),
-                priority = Priority.valueOf(task.priority),
+                priority = runCatching { Priority.valueOf(task.priority) }.getOrDefault(Priority.MEDIUM),
                 dueAt = Dates.fromDate(cursor.toLocalDate(), cursor.toLocalTime())
             )
             cursor = end.plusMinutes(15)
@@ -124,9 +126,9 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             return AssistantReply(t("There are no open tasks to schedule. Create a few tasks first — then I can spread them across a realistic week.", "کار بازی برای زمان‌بندی وجود ندارد. ابتدا چند کار بسازید تا آن‌ها را در یک هفته واقعی توزیع کنم."))
         }
         val unscheduled = openTasks.filter { it.dueAt == null }
-        val load = (0..6).associateWith { offset ->
+        val load = (0..6).associate { offset ->
             val day = Dates.addDays(todayStart, offset.toLong())
-            openTasks.count { it.dueAt != null && Dates.isSameDay(it.dueAt!!, day) }
+            day to openTasks.count { it.dueAt != null && Dates.isSameDay(it.dueAt!!, day) }
         }
         val sb = StringBuilder()
         sb.appendLine(t("Current load for the next 7 days:", "بار کاری ۷ روز آینده:"))
@@ -289,7 +291,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             sb.appendLine(t("Top spending categories:", "بیشترین دسته‌های هزینه:"))
             summary.byCategory.entries.take(4).forEach { (cat, amount) ->
                 val share = if (summary.expense > 0) (amount / summary.expense * 100).toInt() else 0
-                sb.appendLine("• $cat: ${Fmt.money(amount, currency, persian)} ($share%)")
+                sb.appendLine(t("${cat}: ${Fmt.money(amount, currency, persian)} ($share%)", "${cat}: ${Fmt.money(amount, currency, persian)} ($share%)"))
             }
         }
         val daysElapsed = Dates.toLocalDate(now).dayOfMonth
@@ -303,7 +305,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
         // budgets are analysed in the Finance screen where budget rows are available
         sb.appendLine()
         sb.appendLine(t("Suggestion: review the largest category before the month ends; a 10% cut there moves the whole month.", "پیشنهاد: پیش از پایان ماه بزرگ‌ترین دسته را بازبینی کنید؛ ۱۰٪ کاهش در آن کل ماه را تغییر می‌دهد."))
-        val unusual = summary.byCategory.entries.firstOrNull { it.value > perDay * 10 }
+                    val unusual = summary.byCategory.entries.firstOrNull { (cat, amount) -> amount > perDay * 10 }
         if (unusual != null) {
             sb.appendLine(t("Unusual pattern: ${unusual.key} is more than 10× your average daily spend.", "الگوی غیرمعمول: ${unusual.key} بیش از ۱۰ برابر میانگین هزینه روزانه است."))
         }
@@ -323,10 +325,11 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
         if (clashes.isEmpty()) {
             return AssistantReply(t("No overlapping events in the next 14 days (${upcoming.size} events checked).", "در ۱۴ روز آینده هیچ رویداد هم‌زمانی نیست (${upcoming.size} رویداد بررسی شد)."))
         }
-        val sb = StringBuilder(t("${clashes.size} scheduling conflict(s):", "${clashes.size} تداخل زمانی:"))
+        val sb = StringBuilder()
+        sb.appendLine(t("${clashes.size} scheduling conflict(s):", "${clashes.size} تداخل زمانی:"))
         clashes.take(6).forEach { (a, b) ->
-            sb.appendLine("\n• ${a.title} (${Fmt.date(a.startAt, persian)} ${Fmt.time(a.startAt, persian)})")
-            sb.appendLine("  ↳ ${t("overlaps", "هم‌زمان با")} ${b.title} ${Fmt.time(b.startAt, persian)}")
+            sb.appendLine(t("${Fmt.date(a.startAt, persian, false)} ${Fmt.time(a.startAt, persian)} · ${a.title}", "${Fmt.date(a.startAt, persian, false)} ${Fmt.time(a.startAt, persian)} · ${a.title}"))
+            sb.appendLine(t("  ↳ ${t("overlaps", "هم‌زمان با")} ${b.title} ${Fmt.time(a.startAt, persian)}", "  ↳ ${t("overlaps", "هم‌زمان با")} ${b.title} ${Fmt.time(a.startAt, persian)}"))
         }
         sb.appendLine()
         sb.appendLine(t("Suggestion: move the lower-priority event or shorten it by the overlap length.", "پیشنهاد: رویداد کم‌اولویت‌تر را جابه‌جا یا به اندازه تداخل کوتاه کنید."))
@@ -381,8 +384,8 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             sb.appendLine()
             sb.appendLine(t("${journal.size} journal entr(y/ies). Latest:", "${journal.size} ورودی دفتر روزانه. آخرین:"))
             journal.sortedByDescending { it.updatedAt }.take(3).forEach { entry ->
-                val mood = entry.mood.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
-                sb.appendLine("• ${Fmt.date(entry.updatedAt, persian)}$mood — ${entry.content.replace("\n", " ").take(80)}")
+                val mood = entry.mood.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""
+                sb.appendLine(t("${Fmt.date(entry.updatedAt, persian)}$mood — ${entry.content.replace("\n", " ").take(80)}", "${Fmt.date(entry.updatedAt, persian)}$mood — ${entry.content.replace("\n", " ").take(80)}"))
             }
         }
         sb.appendLine()
@@ -403,7 +406,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
                 val e = s + 3_600_000
                 val clash = events.any { ev -> ev.startAt < e && s < ev.endAt }
                 if (!clash) {
-                    slots += "${Fmt.weekdayShort(s, persian)} ${Fmt.date(s, persian, false)} · ${Fmt.time(s, persian)}–${Fmt.time(e, persian)}"
+                    slots += t("${Fmt.weekdayShort(s, persian)} ${Fmt.date(s, persian, false)} · ${Fmt.time(s, persian)}–${Fmt.time(e, persian)}", "${Fmt.weekdayShort(s, persian)} ${Fmt.date(s, persian, false)} · ${Fmt.time(s, persian)}–${Fmt.time(e, persian)}")
                     collected++
                 }
                 cursor = cursor.plusMinutes(30)

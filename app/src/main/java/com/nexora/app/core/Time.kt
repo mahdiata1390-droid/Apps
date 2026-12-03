@@ -251,27 +251,6 @@ object Fmt {
         }
     }
 
-    fun fullDate(millis: Long, fa: Boolean = false): String {
-        val d = Dates.toLocalDate(millis)
-        return if (fa) {
-            val j = PersianCalendar.toJalali(d)
-            val wd = faWeekdaysForDate()[d.dayOfWeek.value % 7 == 0 ? 6 else d.dayOfWeek.value - 1]
-            digits("$wd، ${j.day} ${faMonths()[j.month - 1]} ${j.year}", true)
-        } else {
-            "${enWeekdaysFull[d.dayOfWeek.value - 1]}, ${enFullMonths[d.monthValue - 1]} ${d.dayOfMonth}, ${d.year}"
-        }
-    }
-
-    fun monthYear(millis: Long, fa: Boolean = false): String {
-        val d = Dates.toLocalDate(millis)
-        return if (fa) {
-            val j = PersianCalendar.toJalali(d)
-            digits("${faMonths()[j.month - 1]} ${j.year}", true)
-        } else {
-            "${enFullMonths[d.monthValue - 1]} ${d.year}"
-        }
-    }
-
     fun weekdayShort(millis: Long, fa: Boolean = false): String {
         val d = Dates.toLocalDate(millis)
         return if (fa) faWeekdaysForDate()[d.dayOfWeek.value % 7] else enWeekdaysShort[d.dayOfWeek.value - 1]

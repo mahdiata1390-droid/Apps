@@ -45,12 +45,8 @@ object Notifier {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pending = PendingIntent.getActivity(
-            context,
-            id,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pending = PendingIntent.getActivity(context, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
@@ -70,5 +66,9 @@ object Notifier {
         } catch (_: SecurityException) {
             // Permission revoked between check and notify — nothing else to do.
         }
+    }
+
+    fun remind(context: Context, id: Int, title: String, body: String, channel: String = CHANNEL_REMINDERS) {
+        show(context, id, title, body, channel)
     }
 }
