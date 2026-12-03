@@ -1,3 +1,7 @@
 *.log
 build.log
 app/build.log
+gradle/
+.gradle/
+toolchain/
+app/build/
