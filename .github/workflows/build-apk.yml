@@ -44,22 +44,11 @@ jobs:
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
       - name: Validate Gradle wrapper
-        run: |
-          ./gradlew --version
+        run: ./gradlew --version
 
-      - name: Run checks (lint + assembleDebug test build)
+      - name: Run checks (lint + assembleDebug)
         run: |
-          ./gradlew lintKotlin assembleDebug \
-            -x lintVitalRelease \
-            --no-daemon \
-            --no-configuration-cache \
-            --continue
-
-      - name: Build debug APK
-        run: |
-          ./gradlew assembleDebug \
-            --no-daemon \
-            --no-configuration-cache
+          ./gradlew lintKotlin assembleDebug # runs lint and assembles the debug APK in one pass
 
       - name: Locate debug APK
         id: apk
