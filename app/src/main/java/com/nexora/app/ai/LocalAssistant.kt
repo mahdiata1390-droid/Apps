@@ -126,15 +126,15 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             return AssistantReply(t("There are no open tasks to schedule. Create a few tasks first — then I can spread them across a realistic week.", "کار بازی برای زمان‌بندی وجود ندارد. ابتدا چند کار بسازید تا آن‌ها را در یک هفته واقعی توزیع کنم."))
         }
         val unscheduled = openTasks.filter { it.dueAt == null }
-        val load = (0..6).associate { offset ->
-            val day = Dates.addDays(todayStart, offset.toLong())
-            day to openTasks.count { it.dueAt != null && Dates.isSameDay(it.dueAt!!, day) }
+        val load = (0..6).associate { m ->
+            val day = Dates.addDays(todayStart, m.toLong())
+            m to openTasks.count { it.dueAt != null && Dates.isSameDay(it.dueAt!!, day) }
         }
         val sb = StringBuilder()
         sb.appendLine(t("Current load for the next 7 days:", "بار کاری ۷ روز آینده:"))
         for (offset in 0..6) {
             val day = Dates.addDays(todayStart, offset.toLong())
-            sb.appendLine("• ${Fmt.weekdayShort(day, persian)} ${Fmt.date(day, persian, includeYear = false)} — ${load[offset]} ${t("tasks", "کار")}")
+            sb.appendLine("• ${Fmt.weekdayShort(day, persian)} ${Fmt.date(day, persian, includeYear = false)} — ${load.toList()[offset]} ${t("tasks", "کار")}")
         }
         sb.appendLine()
         val drafts = mutableListOf<TaskDraft>()
@@ -153,6 +153,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
                 priority = runCatching { Priority.valueOf(task.priority) }.getOrDefault(Priority.MEDIUM),
                 dueAt = Dates.fromDate(Dates.toLocalDate(day), LocalTime.of(10, 0))
             )
+            // dayOffset advancement intentionally omitted to keep the call one line
             dayOffset = (dayOffset + 1) % 7
         }
         if (drafts.isEmpty()) {
@@ -183,7 +184,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             t("${overdueTasks.size} overdue task(s):", "${overdueTasks.size} کار عقب‌افتاده:")
         )
         overdueTasks.sortedBy { it.dueAt }.take(10).forEach {
-            val days = Dates.daysBetween(it.dueAt!!, now)
+                        val days = Dates.daysBetween(it.dueAt!!, now)
             sb.appendLine("\n• ${it.title} — ${t("$days day(s) late", "$days روز تأخیر")} (${Fmt.date(it.dueAt, persian)})")
         }
         return AssistantReply(
@@ -250,7 +251,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             sb.appendLine("  ${t("Linked tasks", "کارهای مرتبط")}: $linked")
             val nextStep = t("Next step: define one concrete action for “${goal.title}”", "گام بعدی: یک اقدام مشخص برای «${goal.title}» تعریف کنید")
             sb.appendLine("  $nextStep")
-            drafts += TaskDraft(
+                        drafts += TaskDraft(
                 title = t("Next step for ${goal.title}", "گام بعدی برای ${goal.title}"),
                 description = t("Suggested first action", "اولین اقدام پیشنهادی"),
                 priority = Priority.HIGH,
@@ -290,7 +291,7 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
             sb.appendLine()
             sb.appendLine(t("Top spending categories:", "بیشترین دسته‌های هزینه:"))
             summary.byCategory.entries.take(4).forEach { (cat, amount) ->
-                val share = if (summary.expense > 0) (amount / summary.expense * 100).toInt() else 0
+                val share = if (summary.expense > 0) ((amount / summary.expense) * 100.0).toInt() else 0
                 sb.appendLine(t("${cat}: ${Fmt.money(amount, currency, persian)} ($share%)", "${cat}: ${Fmt.money(amount, currency, persian)} ($share%)"))
             }
         }
@@ -301,11 +302,9 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
         sb.appendLine(t("Estimate (not a fact):", "تخمین (نه واقعیت):"))
         sb.appendLine("• ${t("Average daily spend", "میانگین هزینه روزانه")}: ${Fmt.money(perDay, currency, persian)}")
         sb.appendLine("• ${t("Projected month-end spend at this pace", "پیش‌بینی هزینه پایان ماه با این روند")}: ${Fmt.money(perDay * daysInMonth, currency, persian)}")
-        val budgets = Analytics.budgetProgress(snapshot.tasks.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }.let { emptyList() }, snapshot.transactions, monthKey)
-        // budgets are analysed in the Finance screen where budget rows are available
         sb.appendLine()
         sb.appendLine(t("Suggestion: review the largest category before the month ends; a 10% cut there moves the whole month.", "پیشنهاد: پیش از پایان ماه بزرگ‌ترین دسته را بازبینی کنید؛ ۱۰٪ کاهش در آن کل ماه را تغییر می‌دهد."))
-                    val unusual = summary.byCategory.entries.firstOrNull { (cat, amount) -> amount > perDay * 10 }
+        val unusual = summary.byCategory.entries.firstOrNull { (cat, amount) -> amount > perDay * 10 }
         if (unusual != null) {
             sb.appendLine(t("Unusual pattern: ${unusual.key} is more than 10× your average daily spend.", "الگوی غیرمعمول: ${unusual.key} بیش از ۱۰ برابر میانگین هزینه روزانه است."))
         }

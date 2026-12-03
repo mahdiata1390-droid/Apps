@@ -563,6 +563,7 @@ fun ProgressRing(
     trackColor: Color = LocalNexoraColors.current.surfaceHigh,
     label: String? = null,
 ) {
+    val c = LocalNexoraColors.current
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val strokePx = stroke.toPx()
@@ -576,7 +577,7 @@ fun ProgressRing(
                 size = androidx.compose.ui.geometry.Size(this.size.width - strokePx, this.size.height - strokePx)
             )
             drawArc(
-                brush = Brush.sweepGradient(listOf(color, LocalNexoraColors.current.glow, color)),
+                brush = Brush.sweepGradient(listOf(color, c.glow, color)),
                 startAngle = -90f,
                 sweepAngle = 360f * progress.coerceIn(0f, 1f),
                 useCenter = false,

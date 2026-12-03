@@ -157,6 +157,9 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE startAt >= :from AND startAt <= :to ORDER BY startAt ASC")
     fun observeBetween(from: Long, to: Long): Flow<List<EventEntity>>
 
+    @Query("SELECT * FROM events WHERE reminderMinutes IS NOT NULL AND endAt >= :from ORDER BY startAt ASC")
+    suspend fun getUpcomingWithReminders(from: Long): List<EventEntity>
+
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun getById(id: Long): EventEntity?
 
