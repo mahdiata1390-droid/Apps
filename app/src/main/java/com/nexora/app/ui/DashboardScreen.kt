@@ -428,7 +428,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.allModules, action = s.customizeDashboard) }
+            item { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
             items(moduleRows) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { module ->

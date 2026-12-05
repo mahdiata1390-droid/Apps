@@ -88,7 +88,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
 
     fun send(prompt: String) {
         val text = prompt.trim()
-        if (text.isEmpty() || busy) return
+        if (text.isEmpty() || busy || !settings.aiEnabled) return
         input = ""
         errorText = null
         applied = false
