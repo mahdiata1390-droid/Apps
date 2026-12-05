@@ -6,6 +6,7 @@ import com.nexora.app.data.db.NexoraDatabase
 import com.nexora.app.data.prefs.SettingsRepository
 import com.nexora.app.notifications.Notifier
 import com.nexora.app.notifications.ReminderScheduler
+import com.nexora.app.ui.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,6 +16,7 @@ class NexoraApp : Application() {
     val database: NexoraDatabase by lazy { NexoraDatabase.get(this) }
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
     val reminders: ReminderScheduler by lazy { ReminderScheduler(this) }
+    val container: AppContainer by lazy { AppContainer(this) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
