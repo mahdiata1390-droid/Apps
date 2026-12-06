@@ -15,15 +15,27 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** Elevation above which glass is treated as floating chrome and gets a real shadow. */
+private val FloatingThreshold = 10.dp
+
 /**
- * Lightweight Liquid Glass used for cards inside scrolling lists.
+ * Liquid Glass material, native Compose interpretation of Glisse.
  *
- * No elevation/shadow (shadow RenderNodes per-item in a LazyColumn are the
- * single biggest Compose scroll cost on mid-range Android devices). The
- * material look still reads clearly over [NexoraBackground] thanks to the
- * soft vertical gradient and the thin lit border.
+ * Performance rule: shadows are only drawn for floating chrome (elevation > 10dp:
+ * bottom bar, bottom sheets). Cards and buttons inside scrolling lists get the
+ * lightweight variant with no shadow RenderNode, which was the main cause of
+ * scroll jank on mid-range devices.
  */
 fun Modifier.liquidGlass(
+    shape: Shape,
+    tint: Color = Color.Transparent,
+    elevation: Dp = 0.dp,
+): Modifier =
+    if (elevation > FloatingThreshold) floatingGlass(shape, tint, elevation)
+    else lightGlass(shape, tint)
+
+/** Cheap glass for list items: one gradient fill + one solid hairline border. */
+fun Modifier.lightGlass(
     shape: Shape,
     tint: Color = Color.Transparent,
 ): Modifier = this
@@ -31,25 +43,19 @@ fun Modifier.liquidGlass(
     .background(
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.14f),
-                tint.copy(alpha = 0.06f),
-                Color.White.copy(alpha = 0.03f),
+                Color.White.copy(alpha = 0.10f),
+                tint.copy(alpha = 0.07f),
+                Color(0x1A1B1040),
             )
         )
     )
     .border(
         width = 1.dp,
-        color = Color.White.copy(alpha = 0.18f),
+        color = Color.White.copy(alpha = 0.12f),
         shape = shape,
     )
 
-/**
- * Floating Liquid Glass for chrome that visually hovers over the content
- * (bottom bar, bottom sheets, floating buttons). Keeps the hero iOS 26
- * look with a drop shadow and a gradient rim.
- *
- * Use sparingly – one or two of these per screen max.
- */
+/** Floating glass for chrome: shadow + brighter fill + lit gradient rim. Use 1-2 per screen. */
 fun Modifier.floatingGlass(
     shape: Shape,
     tint: Color = Color.Transparent,
@@ -58,16 +64,15 @@ fun Modifier.floatingGlass(
     .shadow(
         elevation = elevation,
         shape = shape,
-        ambientColor = Color.Black.copy(alpha = 0.22f),
-        spotColor = tint.copy(alpha = 0.18f),
+        ambientColor = Color.Black.copy(alpha = 0.30f),
+        spotColor = tint.copy(alpha = 0.35f),
     )
     .clip(shape)
     .background(
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.22f),
-                tint.copy(alpha = 0.10f),
-                Color.White.copy(alpha = 0.055f),
+                Color(0xE6241452),
+                Color(0xF0130A2E),
             )
         )
     )
@@ -75,9 +80,9 @@ fun Modifier.floatingGlass(
         width = 1.dp,
         brush = Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.48f),
-                Color.White.copy(alpha = 0.12f),
-                tint.copy(alpha = 0.30f),
+                Color.White.copy(alpha = 0.32f),
+                tint.copy(alpha = 0.45f),
+                Color.White.copy(alpha = 0.08f),
             )
         ),
         shape = shape,
@@ -91,15 +96,11 @@ fun LiquidGlassSurface(
     tint: Color = LocalNexoraColors.current.primary,
     elevation: Dp = 14.dp,
     padding: Dp = 16.dp,
-    floating: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
-            .then(
-                if (floating) Modifier.floatingGlass(shape = shape, tint = tint, elevation = elevation)
-                else Modifier.liquidGlass(shape = shape, tint = tint)
-            )
+            .liquidGlass(shape = shape, tint = tint, elevation = elevation)
             .padding(padding),
         content = content,
     )
