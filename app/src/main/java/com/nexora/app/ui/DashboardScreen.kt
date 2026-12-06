@@ -1,6 +1,8 @@
 package com.nexora.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -47,8 +51,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +62,7 @@ import com.nexora.app.core.Dates
 import com.nexora.app.core.Fmt
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.BarChart
+import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.DonutChart
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.IconTextButton
@@ -68,6 +75,8 @@ import com.nexora.app.design.SectionHeader
 import com.nexora.app.i18n.LocalStrings
 import com.nexora.app.domain.Analytics
 import kotlinx.coroutines.launch
+
+private val HeroShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: (String) -> Unit) {
@@ -124,6 +133,18 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
     val weekLabels = remember(persian, todayStart) {
         (6 downTo 0).map { Fmt.weekdayShort(Dates.addDays(todayStart, -it.toLong()), persian) }
     }
+    val heroBrush = remember(c) {
+        Brush.linearGradient(
+            listOf(
+                c.primary.copy(alpha = 0.55f),
+                c.primaryDeep.copy(alpha = 0.55f),
+                c.secondary.copy(alpha = 0.35f),
+            )
+        )
+    }
+    val rimBrush = remember(c) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.40f), c.glow.copy(alpha = 0.25f), Color.White.copy(alpha = 0.06f)))
+    }
 
     var quickTitle by remember { mutableStateOf("") }
     val modules = allModules(s)
@@ -133,55 +154,99 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PageBottomPadding,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // ---------------------------------------------------------------- header
             item(key = "header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(greeting, style = MaterialTheme.typography.headlineLarge, color = c.textPrimary)
-                        Spacer(Modifier.height(2.dp))
-                        Text(headerDate, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
-                    }
                     Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.16f)),
+                        Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep)))
+                            .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                            .clickable { onNavigate(Route.SETTINGS) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.glow, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            greeting,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = c.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(headerDate, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 1)
+                    }
+                    CircleIconButton(Icons.Outlined.Search, onClick = { onNavigate(Route.SEARCH) }, size = 42.dp)
+                    Spacer(Modifier.width(8.dp))
+                    CircleIconButton(Icons.Outlined.Notifications, onClick = { onNavigate(Route.NOTIFICATIONS) }, size = 42.dp)
                 }
             }
 
-            item(key = "progress") {
-                GlassCard(Modifier.fillMaxWidth(), glow = c.primary) {
+            // ---------------------------------------------------------------- hero progress
+            item(key = "hero") {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(HeroShape)
+                        .background(heroBrush)
+                        .border(1.dp, rimBrush, HeroShape)
+                        .clickable { onNavigate(Route.TASKS) }
+                        .padding(18.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        DonutChart(
-                            progress = if (todaysTasks.isEmpty()) 0f else doneToday.toFloat() / todaysTasks.size,
-                            size = 104.dp,
-                            stroke = 11.dp,
-                            centerLabel = "$doneToday/${todaysTasks.size}",
-                            centerSub = s.today
-                        )
-                        Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(s.dailyProgress, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                            Text(s.dailyProgress, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.8f))
                             Spacer(Modifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Pill("${openToday.size} ${s.upcoming}", c.info)
-                                Spacer(Modifier.width(6.dp))
-                                if (overdue > 0) Pill("$overdue ${s.overdue}", c.danger, filled = true)
-                            }
-                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "$doneToday/${todaysTasks.size}",
+                                style = MaterialTheme.typography.displayMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
                             Text(
                                 if (openToday.isEmpty() && todaysTasks.isNotEmpty()) s.noTasksToday
                                 else "$doneToday ${s.completedOfTotal} ${todaysTasks.size}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = c.textMuted
+                                color = Color.White.copy(alpha = 0.75f),
+                                maxLines = 2
                             )
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Pill("${openToday.size} ${s.upcoming}", c.info)
+                                if (overdue > 0) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Pill("$overdue ${s.overdue}", c.danger, filled = true)
+                                }
+                            }
                         }
+                        Spacer(Modifier.width(12.dp))
+                        DonutChart(
+                            progress = if (todaysTasks.isEmpty()) 0f else doneToday.toFloat() / todaysTasks.size,
+                            size = 108.dp,
+                            stroke = 11.dp,
+                            centerLabel = "${if (todaysTasks.isEmpty()) 0 else doneToday * 100 / todaysTasks.size}%",
+                            centerSub = s.today
+                        )
                     }
                 }
             }
 
+            // ---------------------------------------------------------------- quick actions
+            item(key = "quick-actions") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction(s.tasks, Icons.Outlined.TaskAlt, c.primary, Modifier.weight(1f)) { onNavigate(Route.TASKS) }
+                    QuickAction(s.calendar, Icons.Outlined.CalendarMonth, c.secondary, Modifier.weight(1f)) { onNavigate(Route.CALENDAR) }
+                    QuickAction(s.notesNav, Icons.Outlined.EditNote, c.info, Modifier.weight(1f)) { onNavigate(Route.NOTES) }
+                    QuickAction(s.finance, Icons.Outlined.AccountBalanceWallet, c.success, Modifier.weight(1f)) { onNavigate(Route.FINANCE) }
+                }
+            }
+
+            // ---------------------------------------------------------------- quick add
             item(key = "quick-add") {
                 GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +257,10 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                         }
                         Spacer(Modifier.width(8.dp))
                         Box(
-                            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(c.primary),
+                            Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Brush.linearGradient(listOf(c.primary, c.primaryDeep))),
                             contentAlignment = Alignment.Center
                         ) {
                             IconTextButton(
@@ -212,15 +280,40 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item(key = "quick-actions") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(s.tasks, Icons.Outlined.TaskAlt, c.primary, Modifier.weight(1f)) { onNavigate(Route.TASKS) }
-                    QuickAction(s.calendar, Icons.Outlined.CalendarMonth, c.secondary, Modifier.weight(1f)) { onNavigate(Route.CALENDAR) }
-                    QuickAction(s.notesNav, Icons.Outlined.EditNote, c.info, Modifier.weight(1f)) { onNavigate(Route.NOTES) }
-                    QuickAction(s.finance, Icons.Outlined.AccountBalanceWallet, c.success, Modifier.weight(1f)) { onNavigate(Route.FINANCE) }
+            // ---------------------------------------------------------------- AI briefing
+            item(key = "ai-card") {
+                GlassCard(Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.ASSISTANT) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.7f), c.primary.copy(alpha = 0.35f)))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Psychology, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(s.aiTitle, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                            Text(
+                                when {
+                                    overdue > 0 -> "$overdue ${s.overdue} · ${s.quickOrganizeDay}"
+                                    openToday.isNotEmpty() -> "${openToday.size} ${s.tasks} · ${s.quickProductivity}"
+                                    else -> s.aiWelcome
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.textMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.glow)
+                    }
                 }
             }
 
+            // ---------------------------------------------------------------- tasks
             item(key = "tasks-header") { SectionHeader(s.todaysTasks, action = s.viewAll, onAction = { onNavigate(Route.TASKS) }) }
             if (todaysTasks.isEmpty()) {
                 item(key = "tasks-empty") {
@@ -238,9 +331,10 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
+            // ---------------------------------------------------------------- calendar
             item(key = "calendar-header") { SectionHeader(s.calendar, action = s.viewAll, onAction = { onNavigate(Route.CALENDAR) }) }
             item(key = "calendar-card") {
-                GlassCard(Modifier.fillMaxWidth(), glow = c.secondary) {
+                GlassCard(Modifier.fillMaxWidth(), glow = c.secondary, onClick = { onNavigate(Route.CALENDAR) }) {
                     if (todayEvents.isEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Event, contentDescription = null, tint = c.textMuted)
@@ -250,11 +344,12 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
-                                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(c.secondary.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.Event, contentDescription = null, tint = c.secondary)
-                            }
+                                Modifier
+                                    .width(4.dp)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Brush.verticalGradient(listOf(c.info, c.secondary)))
+                            )
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(nextEvent?.title ?: "", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -264,15 +359,16 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                                     color = c.textMuted
                                 )
                             }
-                            Pill("${todayEvents.size} ${s.eventsToday}", c.secondary)
+                            Pill("${todayEvents.size} ${s.eventsToday}", c.info)
                         }
                     }
                 }
             }
 
+            // ---------------------------------------------------------------- habits
             item(key = "habits-header") { SectionHeader(s.habits, action = s.viewAll, onAction = { onNavigate(Route.HABITS) }) }
             item(key = "habits-card") {
-                GlassCard(Modifier.fillMaxWidth()) {
+                GlassCard(Modifier.fillMaxWidth(), glow = c.success) {
                     if (habits.isEmpty()) {
                         Text(s.noHabitsYet, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                     } else {
@@ -288,7 +384,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                                 Row(
                                     Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(if (doneTodayHabit) c.success.copy(alpha = 0.18f) else c.surfaceHigh)
+                                        .background(if (doneTodayHabit) c.success.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f))
+                                        .border(1.dp, if (doneTodayHabit) c.success.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.10f), RoundedCornerShape(50))
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -302,6 +399,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
+            // ---------------------------------------------------------------- goals
             if (activeGoals.isNotEmpty()) {
                 item(key = "goals-header") { SectionHeader(s.activeGoals, action = s.viewAll, onAction = { onNavigate(Route.GOALS) }) }
                 items(activeGoals.take(3), key = { "goal-${it.id}" }) { goal ->
@@ -309,7 +407,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                         val own = milestones.filter { it.goalId == goal.id }
                         if (own.isEmpty()) 0f else own.count { it.done }.toFloat() / own.size
                     }
-                    GlassCard(Modifier.fillMaxWidth(), onClick = { onNavigate(Route.goal(goal.id)) }, padding = 13.dp) {
+                    GlassCard(Modifier.fillMaxWidth(), glow = c.warning, onClick = { onNavigate(Route.goal(goal.id)) }, padding = 13.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Flag, contentDescription = null, tint = c.warning, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
@@ -330,62 +428,31 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
+            // ---------------------------------------------------------------- finance
             item(key = "finance-header") { SectionHeader(s.financialOverview, action = s.viewAll, onAction = { onNavigate(Route.FINANCE) }) }
             item(key = "finance-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.success, onClick = { onNavigate(Route.FINANCE) }) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text(s.totalBalance, style = MaterialTheme.typography.labelMedium, color = c.textMuted)
-                            Text(
-                                Fmt.money(finance.balance, settings.currency, persian),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = if (finance.balance >= 0) c.success else c.danger
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(s.totalIncome, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
-                            Text(Fmt.money(finance.income, settings.currency, persian), style = MaterialTheme.typography.bodyMedium, color = c.success)
-                            Text(s.totalExpense, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
-                            Text(Fmt.money(finance.expense, settings.currency, persian), style = MaterialTheme.typography.bodyMedium, color = c.danger)
-                        }
+                    Text(s.totalBalance, style = MaterialTheme.typography.labelMedium, color = c.textMuted)
+                    Text(
+                        Fmt.money(finance.balance, settings.currency, persian),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (finance.balance >= 0) c.textPrimary else c.danger
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MoneyChip(s.totalIncome, Fmt.money(finance.income, settings.currency, persian), c.success, Modifier.weight(1f))
+                        MoneyChip(s.totalExpense, Fmt.money(finance.expense, settings.currency, persian), c.danger, Modifier.weight(1f))
                     }
                 }
             }
 
+            // ---------------------------------------------------------------- week chart
             item(key = "week-header") { SectionHeader(s.weeklyStats) }
             item(key = "week-chart") {
                 GlassCard(Modifier.fillMaxWidth()) { BarChart(values = weekRatios, labels = weekLabels, height = 120.dp) }
             }
 
-            item(key = "ai-card") {
-                GlassCard(Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.ASSISTANT) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(c.primary.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Outlined.Psychology, contentDescription = null, tint = c.glow)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(s.aiTitle, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                            Text(
-                                when {
-                                    overdue > 0 -> "$overdue ${s.overdue} · ${s.quickOrganizeDay}"
-                                    openToday.isNotEmpty() -> "${openToday.size} ${s.tasks} · ${s.quickProductivity}"
-                                    else -> s.aiWelcome
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.textMuted,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.primary)
-                    }
-                }
-            }
-
+            // ---------------------------------------------------------------- modules
             item(key = "modules-header") { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
             items(moduleRows, key = { row -> "modules-${row.first().route}" }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -409,12 +476,36 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
 @Composable
 private fun QuickAction(label: String, icon: ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
-    GlassCard(modifier = modifier, padding = 10.dp, glow = tint, onClick = onClick) {
+    GlassCard(modifier = modifier, padding = 10.dp, glow = tint, onClick = onClick, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), tint.copy(alpha = 0.10f))))
+                    .border(1.dp, tint.copy(alpha = 0.45f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
             Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = c.textSecondary, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+@Composable
+private fun MoneyChip(label: String, value: String, tint: Color, modifier: Modifier) {
+    val c = LocalNexoraColors.current
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(tint.copy(alpha = 0.10f))
+            .border(1.dp, tint.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = c.textMuted, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
