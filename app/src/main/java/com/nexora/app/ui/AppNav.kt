@@ -1,8 +1,11 @@
 package com.nexora.app.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -28,10 +29,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -41,8 +50,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nexora.app.data.prefs.AppSettings
+import com.nexora.app.design.CapsuleShape
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraBackground
+import com.nexora.app.design.liquidGlass
 import com.nexora.app.i18n.LocalStrings
 
 private data class Tab(val route: String, val icon: ImageVector, val label: String)
@@ -171,6 +182,10 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     }
 }
 
+/**
+ * Floating Liquid Glass tab bar inspired by Glisse's TabBar: one capsule of glass with a lit
+ * glass thumb behind the selected tab. Layout direction is inherited, so Persian is mirrored.
+ */
 @Composable
 private fun NexoraBottomBar(currentRoute: String, nav: NavHostController) {
     val c = LocalNexoraColors.current
@@ -182,56 +197,80 @@ private fun NexoraBottomBar(currentRoute: String, nav: NavHostController) {
         Tab(Route.ASSISTANT, Icons.Outlined.AutoAwesome, s.assistant),
         Tab(Route.MORE, Icons.Outlined.Apps, s.more),
     )
-    Row(
+    Box(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-            .background(c.surface.copy(alpha = 0.97f))
-            .border(1.dp, c.border, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
             .navigationBarsPadding()
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
     ) {
-        tabs.forEach { tab ->
-            val selected = currentRoute == tab.route
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable {
-                        if (!selected) {
-                            nav.navigate(tab.route) {
-                                popUpTo(Route.DASHBOARD) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .liquidGlass(shape = CapsuleShape, elevation = 18.dp)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val thumbAlpha by animateFloatAsState(if (selected) 1f else 0f, label = "tabThumb")
+                val tint by animateColorAsState(if (selected) c.glow else c.textMuted, label = "tabTint")
+                val labelColor by animateColorAsState(if (selected) c.textPrimary else c.textMuted, label = "tabLabel")
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(CapsuleShape)
+                        .graphicsLayer { }
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    c.primary.copy(alpha = 0.26f * thumbAlpha),
+                                    c.primaryDeep.copy(alpha = 0.12f * thumbAlpha),
+                                )
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.38f * thumbAlpha),
+                                    Color.White.copy(alpha = 0.04f * thumbAlpha),
+                                )
+                            ),
+                            CapsuleShape
+                        )
+                        .semantics { this.selected = selected }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab
+                        ) {
+                            if (!selected) {
+                                nav.navigate(tab.route) {
+                                    popUpTo(Route.DASHBOARD) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
                         }
-                    }
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(if (selected) c.primary.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent),
-                    contentAlignment = Alignment.Center
+                        .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         tab.icon,
-                        contentDescription = tab.label,
-                        tint = if (selected) c.glow else c.textMuted,
-                        modifier = Modifier.size(20.dp)
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = labelColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    tab.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) c.textPrimary else c.textMuted,
-                    maxLines = 1
-                )
             }
         }
     }
