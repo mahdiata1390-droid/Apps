@@ -22,16 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Notifications
@@ -39,7 +35,6 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexora.app.core.Dates
 import com.nexora.app.core.Fmt
-import com.nexora.app.data.db.TaskEntity
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.BarChart
 import com.nexora.app.design.DonutChart
@@ -73,7 +67,6 @@ import com.nexora.app.design.ProgressRing
 import com.nexora.app.design.SectionHeader
 import com.nexora.app.i18n.LocalStrings
 import com.nexora.app.domain.Analytics
-import com.nexora.app.domain.Habits
 import kotlinx.coroutines.launch
 
 @Composable
@@ -90,37 +83,51 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
     val habits by container.habitDao.observeAll().collectAsStateWithLifecycle(emptyList())
     val habitLogs by container.habitLogDao.observeAll().collectAsStateWithLifecycle(emptyList())
     val transactions by container.transactionDao.observeAll().collectAsStateWithLifecycle(emptyList())
-    val notes by container.noteDao.observeAll().collectAsStateWithLifecycle(emptyList())
-    val projects by container.projectDao.observeAll().collectAsStateWithLifecycle(emptyList())
 
     val now = Dates.now()
-    val hour = Dates.toLocalDateTime(now).hour
-    val greeting = when {
-        hour < 12 -> s.greetingMorning
-        hour < 17 -> s.greetingAfternoon
-        hour < 22 -> s.greetingEvening
-        else -> s.greetingNight
-    }
+    val todayStart = Dates.todayStart()
+    val todayKey = Dates.dayKey(now)
 
-    val todaysTasks = tasks.filter { it.dueAt != null && Dates.isToday(it.dueAt!!) }
-    val doneToday = todaysTasks.count { it.completed }
-    val openToday = todaysTasks.filter { !it.completed }
-    val overdue = tasks.count { !it.completed && it.dueAt != null && it.dueAt!! < now && !Dates.isToday(it.dueAt!!) }
-    val todayEvents = events.filter { Dates.isToday(it.startAt) }.sortedBy { it.startAt }
-    val nextEvent = todayEvents.firstOrNull { it.endAt >= now } ?: todayEvents.firstOrNull()
-    val activeGoals = goals.filter { !it.completed }
-    val habitDoneToday = habits.count { habit -> habitLogs.any { it.habitId == habit.id && it.dateKey == Dates.dayKey(now) } }
-    val monthStart = Dates.startOfMonth(now)
-    val monthEnd = Dates.addMonths(monthStart, 1) - 1
-    val finance = Analytics.financeSummary(transactions, monthStart, monthEnd, settings.currency)
-    val weekRatios = (6 downTo 0).map { offset ->
-        val day = Dates.addDays(Dates.todayStart(), -offset.toLong())
-        tasks.count { it.completed && it.completedAt != null && Dates.isSameDay(it.completedAt!!, day) }.toFloat()
+    val greeting = remember(s, todayStart) {
+        when (Dates.toLocalDateTime(now).hour) {
+            in 0..11 -> s.greetingMorning
+            in 12..16 -> s.greetingAfternoon
+            in 17..21 -> s.greetingEvening
+            else -> s.greetingNight
+        }
     }
-    val weekLabels = (6 downTo 0).map { Fmt.weekdayShort(Dates.addDays(Dates.todayStart(), -it.toLong()), persian) }
+    val headerDate = remember(persian, todayStart) { "${Fmt.weekdayShort(now, persian)} · ${Fmt.date(now, persian)}" }
+
+    val todaysTasks = remember(tasks, todayStart) { tasks.filter { it.dueAt != null && Dates.isToday(it.dueAt!!) } }
+    val doneToday = remember(todaysTasks) { todaysTasks.count { it.completed } }
+    val openToday = remember(todaysTasks) { todaysTasks.filter { !it.completed } }
+    val overdue = remember(tasks, todayStart) {
+        tasks.count { !it.completed && it.dueAt != null && it.dueAt!! < now && !Dates.isToday(it.dueAt!!) }
+    }
+    val todayEvents = remember(events, todayStart) { events.filter { Dates.isToday(it.startAt) }.sortedBy { it.startAt } }
+    val nextEvent = remember(todayEvents) { todayEvents.firstOrNull { it.endAt >= now } ?: todayEvents.firstOrNull() }
+    val activeGoals = remember(goals) { goals.filter { !it.completed } }
+    val habitsDoneTodayIds = remember(habitLogs, todayKey) {
+        habitLogs.asSequence().filter { it.dateKey == todayKey }.map { it.habitId }.toSet()
+    }
+    val habitDoneToday = remember(habits, habitsDoneTodayIds) { habits.count { it.id in habitsDoneTodayIds } }
+    val finance = remember(transactions, settings.currency, todayStart) {
+        val monthStart = Dates.startOfMonth(now)
+        Analytics.financeSummary(transactions, monthStart, Dates.addMonths(monthStart, 1) - 1, settings.currency)
+    }
+    val weekRatios = remember(tasks, todayStart) {
+        (6 downTo 0).map { offset ->
+            val day = Dates.addDays(todayStart, -offset.toLong())
+            tasks.count { it.completed && it.completedAt != null && Dates.isSameDay(it.completedAt!!, day) }.toFloat()
+        }
+    }
+    val weekLabels = remember(persian, todayStart) {
+        (6 downTo 0).map { Fmt.weekdayShort(Dates.addDays(todayStart, -it.toLong()), persian) }
+    }
 
     var quickTitle by remember { mutableStateOf("") }
-    val moduleRows = allModules(s).chunked(2)
+    val modules = allModules(s)
+    val moduleRows = remember(modules) { modules.chunked(2) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
@@ -128,25 +135,15 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
             contentPadding = PageBottomPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            item(key = "header") {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(greeting, style = MaterialTheme.typography.headlineLarge, color = c.textPrimary)
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            "${Fmt.weekdayShort(now, persian)} · ${Fmt.date(now, persian)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = c.textMuted
-                        )
+                        Text(headerDate, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                     }
                     Box(
-                        Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(c.primary.copy(alpha = 0.16f)),
+                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.glow, modifier = Modifier.size(22.dp))
@@ -154,7 +151,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item {
+            item(key = "progress") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.primary) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DonutChart(
@@ -176,7 +173,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                             Spacer(Modifier.height(10.dp))
                             Text(
                                 if (openToday.isEmpty() && todaysTasks.isNotEmpty()) s.noTasksToday
-                                else "${doneToday} ${s.completedOfTotal} ${todaysTasks.size}",
+                                else "$doneToday ${s.completedOfTotal} ${todaysTasks.size}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.textMuted
                             )
@@ -185,25 +182,17 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item {
+            item(key = "quick-add") {
                 GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Add, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.weight(1f)) {
-                            NexoraTextField(
-                                value = quickTitle,
-                                onValueChange = { quickTitle = it },
-                                label = s.quickAddTask,
-                                singleLine = true
-                            )
+                            NexoraTextField(value = quickTitle, onValueChange = { quickTitle = it }, label = s.quickAddTask, singleLine = true)
                         }
                         Spacer(Modifier.width(8.dp))
                         Box(
-                            Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(c.primary),
+                            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(c.primary),
                             contentAlignment = Alignment.Center
                         ) {
                             IconTextButton(
@@ -212,10 +201,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                                 onClick = {
                                     val title = quickTitle.trim()
                                     if (title.isNotEmpty()) {
-                                        scope.launch {
-                                            container.tasks.addQuick(title, Dates.todayStart() + 12 * 3600_000L)
-                                            quickTitle = ""
-                                        }
+                                        quickTitle = ""
+                                        scope.launch { container.tasks.addQuick(title, todayStart + 12 * 3600_000L) }
                                     }
                                 },
                                 tint = Color.White
@@ -225,7 +212,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item {
+            item(key = "quick-actions") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction(s.tasks, Icons.Outlined.TaskAlt, c.primary, Modifier.weight(1f)) { onNavigate(Route.TASKS) }
                     QuickAction(s.calendar, Icons.Outlined.CalendarMonth, c.secondary, Modifier.weight(1f)) { onNavigate(Route.CALENDAR) }
@@ -234,9 +221,9 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.todaysTasks, action = s.viewAll, onAction = { onNavigate(Route.TASKS) }) }
+            item(key = "tasks-header") { SectionHeader(s.todaysTasks, action = s.viewAll, onAction = { onNavigate(Route.TASKS) }) }
             if (todaysTasks.isEmpty()) {
-                item {
+                item(key = "tasks-empty") {
                     EmptyCard(Icons.Outlined.TaskAlt, s.noTasksToday, s.emptyTasksDesc, actionLabel = s.addFirstTask) { onNavigate(Route.TASKS) }
                 }
             } else {
@@ -251,8 +238,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.calendar, action = s.viewAll, onAction = { onNavigate(Route.CALENDAR) }) }
-            item {
+            item(key = "calendar-header") { SectionHeader(s.calendar, action = s.viewAll, onAction = { onNavigate(Route.CALENDAR) }) }
+            item(key = "calendar-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.secondary) {
                     if (todayEvents.isEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -263,10 +250,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
-                                Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(c.secondary.copy(alpha = 0.18f)),
+                                Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(c.secondary.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Outlined.Event, contentDescription = null, tint = c.secondary)
@@ -286,54 +270,31 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.habits, action = s.viewAll, onAction = { onNavigate(Route.HABITS) }) }
-            item {
+            item(key = "habits-header") { SectionHeader(s.habits, action = s.viewAll, onAction = { onNavigate(Route.HABITS) }) }
+            item(key = "habits-card") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     if (habits.isEmpty()) {
                         Text(s.noHabitsYet, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ProgressRing(
-                                progress = if (habits.isEmpty()) 0f else habitDoneToday.toFloat() / habits.size,
-                                size = 54.dp,
-                                stroke = 6.dp,
-                                color = c.success
-                            )
+                            ProgressRing(progress = habitDoneToday.toFloat() / habits.size, size = 54.dp, stroke = 6.dp, color = c.success)
                             Spacer(Modifier.width(14.dp))
-                            Text(
-                                "$habitDoneToday/${habits.size} ${s.checkIns}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = c.textPrimary
-                            )
+                            Text("$habitDoneToday/${habits.size} ${s.checkIns}", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
                         }
                         Spacer(Modifier.height(10.dp))
-                        Row(
-                            Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             habits.take(6).forEach { habit ->
-                                val doneTodayHabit = habitLogs.any { it.habitId == habit.id && it.dateKey == Dates.dayKey(now) }
+                                val doneTodayHabit = habit.id in habitsDoneTodayIds
                                 Row(
                                     Modifier
                                         .clip(RoundedCornerShape(50))
                                         .background(if (doneTodayHabit) c.success.copy(alpha = 0.18f) else c.surfaceHigh)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                                        .then(Modifier),
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.Outlined.LocalFireDepartment,
-                                        contentDescription = null,
-                                        tint = if (doneTodayHabit) c.success else c.textMuted,
-                                        modifier = Modifier.size(15.dp)
-                                    )
+                                    Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = if (doneTodayHabit) c.success else c.textMuted, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        habit.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (doneTodayHabit) c.success else c.textSecondary,
-                                        maxLines = 1
-                                    )
+                                    Text(habit.name, style = MaterialTheme.typography.labelMedium, color = if (doneTodayHabit) c.success else c.textSecondary, maxLines = 1)
                                 }
                             }
                         }
@@ -342,10 +303,12 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
             }
 
             if (activeGoals.isNotEmpty()) {
-                item { SectionHeader(s.activeGoals, action = s.viewAll, onAction = { onNavigate(Route.GOALS) }) }
+                item(key = "goals-header") { SectionHeader(s.activeGoals, action = s.viewAll, onAction = { onNavigate(Route.GOALS) }) }
                 items(activeGoals.take(3), key = { "goal-${it.id}" }) { goal ->
-                    val goalMilestones = milestones.filter { it.goalId == goal.id }
-                    val progress = if (goalMilestones.isEmpty()) 0f else goalMilestones.count { it.done }.toFloat() / goalMilestones.size
+                    val progress = remember(milestones, goal.id) {
+                        val own = milestones.filter { it.goalId == goal.id }
+                        if (own.isEmpty()) 0f else own.count { it.done }.toFloat() / own.size
+                    }
                     GlassCard(Modifier.fillMaxWidth(), onClick = { onNavigate(Route.goal(goal.id)) }, padding = 13.dp) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Flag, contentDescription = null, tint = c.warning, modifier = Modifier.size(18.dp))
@@ -367,8 +330,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.financialOverview, action = s.viewAll, onAction = { onNavigate(Route.FINANCE) }) }
-            item {
+            item(key = "finance-header") { SectionHeader(s.financialOverview, action = s.viewAll, onAction = { onNavigate(Route.FINANCE) }) }
+            item(key = "finance-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.success, onClick = { onNavigate(Route.FINANCE) }) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
@@ -389,21 +352,16 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.weeklyStats) }
-            item {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    BarChart(values = weekRatios, labels = weekLabels, height = 120.dp)
-                }
+            item(key = "week-header") { SectionHeader(s.weeklyStats) }
+            item(key = "week-chart") {
+                GlassCard(Modifier.fillMaxWidth()) { BarChart(values = weekRatios, labels = weekLabels, height = 120.dp) }
             }
 
-            item {
+            item(key = "ai-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.ASSISTANT) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(13.dp))
-                                .background(c.primary.copy(alpha = 0.2f)),
+                            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(c.primary.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Outlined.Psychology, contentDescription = null, tint = c.glow)
@@ -413,7 +371,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                             Text(s.aiTitle, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                             Text(
                                 when {
-                                    overdue > 0 -> "${overdue} ${s.overdue} · ${s.quickOrganizeDay}"
+                                    overdue > 0 -> "$overdue ${s.overdue} · ${s.quickOrganizeDay}"
                                     openToday.isNotEmpty() -> "${openToday.size} ${s.tasks} · ${s.quickProductivity}"
                                     else -> s.aiWelcome
                                 },
@@ -428,8 +386,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            item { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
-            items(moduleRows) { row ->
+            item(key = "modules-header") { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
+            items(moduleRows, key = { row -> "modules-${row.first().route}" }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { module ->
                         ModuleCard(
@@ -471,20 +429,22 @@ data class ModuleEntry(
 @Composable
 fun allModules(s: com.nexora.app.i18n.AppStrings): List<ModuleEntry> {
     val c = LocalNexoraColors.current
-    return listOf(
-        ModuleEntry(s.tasks, s.emptyTasksDesc, Icons.Outlined.TaskAlt, c.primary, Route.TASKS),
-        ModuleEntry(s.calendar, s.calendarPreview, Icons.Outlined.CalendarMonth, c.secondary, Route.CALENDAR),
-        ModuleEntry(s.assistant, s.aiSubtitle, Icons.Outlined.Psychology, c.glow, Route.ASSISTANT),
-        ModuleEntry(s.goals, s.activeGoals, Icons.Outlined.Flag, c.warning, Route.GOALS),
-        ModuleEntry(s.habits, s.habitProgress, Icons.Outlined.LocalFireDepartment, c.success, Route.HABITS),
-        ModuleEntry(s.finance, s.financialOverview, Icons.Outlined.AccountBalanceWallet, c.success, Route.FINANCE),
-        ModuleEntry(s.notesNav, s.emptyNotesDesc, Icons.Outlined.EditNote, c.info, Route.NOTES),
-        ModuleEntry(s.journalNav, s.emptyJournalDesc, Icons.Outlined.MenuBook, c.secondary, Route.JOURNAL),
-        ModuleEntry(s.projectsNav, s.noProjectsDesc, Icons.Outlined.FolderOpen, c.primary, Route.PROJECTS),
-        ModuleEntry(s.learningNav, s.noLearningDesc, Icons.Outlined.MenuBook, c.info, Route.LEARNING),
-        ModuleEntry(s.life, s.lifeHint, Icons.Outlined.ShoppingCart, c.warning, Route.LIFE),
-        ModuleEntry(s.analyticsNav, s.taskCompletionRate, Icons.Outlined.Analytics, c.glow, Route.ANALYTICS),
-        ModuleEntry(s.notifications, s.notificationsCenter, Icons.Outlined.Notifications, c.danger, Route.NOTIFICATIONS),
-        ModuleEntry(s.settings, s.aboutDesc, Icons.Outlined.Settings, c.textSecondary, Route.SETTINGS),
-    )
+    return remember(s, c) {
+        listOf(
+            ModuleEntry(s.tasks, s.emptyTasksDesc, Icons.Outlined.TaskAlt, c.primary, Route.TASKS),
+            ModuleEntry(s.calendar, s.calendarPreview, Icons.Outlined.CalendarMonth, c.secondary, Route.CALENDAR),
+            ModuleEntry(s.assistant, s.aiSubtitle, Icons.Outlined.Psychology, c.glow, Route.ASSISTANT),
+            ModuleEntry(s.goals, s.activeGoals, Icons.Outlined.Flag, c.warning, Route.GOALS),
+            ModuleEntry(s.habits, s.habitProgress, Icons.Outlined.LocalFireDepartment, c.success, Route.HABITS),
+            ModuleEntry(s.finance, s.financialOverview, Icons.Outlined.AccountBalanceWallet, c.success, Route.FINANCE),
+            ModuleEntry(s.notesNav, s.emptyNotesDesc, Icons.Outlined.EditNote, c.info, Route.NOTES),
+            ModuleEntry(s.journalNav, s.emptyJournalDesc, Icons.Outlined.MenuBook, c.secondary, Route.JOURNAL),
+            ModuleEntry(s.projectsNav, s.noProjectsDesc, Icons.Outlined.FolderOpen, c.primary, Route.PROJECTS),
+            ModuleEntry(s.learningNav, s.noLearningDesc, Icons.Outlined.MenuBook, c.info, Route.LEARNING),
+            ModuleEntry(s.life, s.lifeHint, Icons.Outlined.ShoppingCart, c.warning, Route.LIFE),
+            ModuleEntry(s.analyticsNav, s.taskCompletionRate, Icons.Outlined.Analytics, c.glow, Route.ANALYTICS),
+            ModuleEntry(s.notifications, s.notificationsCenter, Icons.Outlined.Notifications, c.danger, Route.NOTIFICATIONS),
+            ModuleEntry(s.settings, s.aboutDesc, Icons.Outlined.Settings, c.textSecondary, Route.SETTINGS),
+        )
+    }
 }
