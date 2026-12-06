@@ -3,7 +3,6 @@ package com.nexora.app.core
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class FmtTest {
@@ -61,6 +60,5 @@ class FmtTest {
         val date = LocalDate.of(2026, 3, 21)
         val j = PersianCalendar.toJalali(date)
         assertEquals(date, PersianCalendar.toGregorian(j.year, j.month, j.day))
-        assertNull(null)
     }
 }
