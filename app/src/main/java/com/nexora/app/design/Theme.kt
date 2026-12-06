@@ -40,25 +40,29 @@ data class NexoraColors(
     val isDark: Boolean,
 )
 
+/**
+ * Dark identity, matched to the NEXORA reference mockups: a deep indigo-violet
+ * nebula canvas with electric violet accents, not a neutral black UI.
+ */
 val DarkNexoraColors = NexoraColors(
-    background = Color(0xFF07060B),
-    backgroundAlt = Color(0xFF0C0913),
-    surface = Color(0xFF120F1B),
-    surfaceHigh = Color(0xFF1A1526),
-    border = Color(0x24FFFFFF),
-    primary = Color(0xFFA855F7),
-    primaryDeep = Color(0xFF6D28D9),
-    secondary = Color(0xFF8B5CF6),
-    glow = Color(0xFFC084FC),
-    textPrimary = Color(0xFFF6F3FF),
-    textSecondary = Color(0xFFC9C3DA),
-    textMuted = Color(0xFF928AA5),
-    success = Color(0xFF34D399),
-    warning = Color(0xFFFB923C),
-    danger = Color(0xFFF87171),
-    info = Color(0xFF60A5FA),
-    glassTop = Color(0x1AFFFFFF),
-    glassBottom = Color(0x08FFFFFF),
+    background = Color(0xFF0A0420),
+    backgroundAlt = Color(0xFF150A38),
+    surface = Color(0xFF1B0F3D),
+    surfaceHigh = Color(0xFF261552),
+    border = Color(0x33B38CFF),
+    primary = Color(0xFF9B5CFF),
+    primaryDeep = Color(0xFF5B21B6),
+    secondary = Color(0xFF6E8BFF),
+    glow = Color(0xFFC9A3FF),
+    textPrimary = Color(0xFFF7F4FF),
+    textSecondary = Color(0xFFCFC6EC),
+    textMuted = Color(0xFF9A90BE),
+    success = Color(0xFF2EE6A8),
+    warning = Color(0xFFFFB13D),
+    danger = Color(0xFFFF6B81),
+    info = Color(0xFF4FC3FF),
+    glassTop = Color(0x26FFFFFF),
+    glassBottom = Color(0x0DFFFFFF),
     isDark = true,
 )
 
@@ -70,7 +74,7 @@ val LightNexoraColors = NexoraColors(
     border = Color(0x1F3B145F),
     primary = Color(0xFF7C3AED),
     primaryDeep = Color(0xFF5B21B6),
-    secondary = Color(0xFF8B5CF6),
+    secondary = Color(0xFF4F6DF5),
     glow = Color(0xFFA855F7),
     textPrimary = Color(0xFF191223),
     textSecondary = Color(0xFF4A4159),
