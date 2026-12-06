@@ -33,15 +33,19 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +99,10 @@ fun NexoraBackground(modifier: Modifier = Modifier, content: @Composable () -> U
     }
 }
 
+// ---------------------------------------------------------------------------
+// GlassCard — now backed by liquidGlass
+// ---------------------------------------------------------------------------
+
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -105,17 +113,19 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalNexoraColors.current
-    val topColor = if (glow != null) glow.copy(alpha = if (c.isDark) 0.16f else 0.10f) else c.glassTop
+    val tint = glow ?: c.primary
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(topColor, c.glassBottom)))
-            .border(1.dp, Brush.linearGradient(listOf(c.border, Color.Transparent)), shape)
+            .liquidGlass(shape = shape, tint = tint, elevation = 10.dp)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(padding),
         content = content
     )
 }
+
+// ---------------------------------------------------------------------------
+// Section / screen chrome
+// ---------------------------------------------------------------------------
 
 @Composable
 fun SectionHeader(
@@ -175,6 +185,10 @@ fun Pill(
     }
 }
 
+// ---------------------------------------------------------------------------
+// NexoraButton — primary filled gradient (unchanged) + ghost variant updated
+// ---------------------------------------------------------------------------
+
 @Composable
 fun NexoraButton(
     text: String,
@@ -215,6 +229,10 @@ fun NexoraButton(
     }
 }
 
+// ---------------------------------------------------------------------------
+// GhostButton — now liquidGlass instead of plain border
+// ---------------------------------------------------------------------------
+
 @Composable
 fun GhostButton(
     text: String,
@@ -227,8 +245,7 @@ fun GhostButton(
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, c.border, RoundedCornerShape(16.dp))
+            .liquidGlass(shape = RoundedCornerShape(16.dp), tint = c.primary, elevation = 6.dp)
             .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -241,6 +258,10 @@ fun GhostButton(
         Text(text, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
     }
 }
+
+// ---------------------------------------------------------------------------
+// CircleIconButton — now liquidGlass
+// ---------------------------------------------------------------------------
 
 @Composable
 fun CircleIconButton(
@@ -255,15 +276,54 @@ fun CircleIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(c.glassTop)
-            .border(1.dp, c.border, CircleShape)
+            .liquidGlass(shape = CircleShape, tint = c.primary, elevation = 8.dp)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(size / 2))
     }
 }
+
+// ---------------------------------------------------------------------------
+// NexoraBottomSheet — ModalBottomSheet with a liquidGlass container
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NexoraBottomSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = LocalNexoraColors.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color.Transparent,
+        dragHandle = null,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    tint = c.primary,
+                    elevation = 20.dp,
+                )
+                .padding(bottom = 32.dp),
+            content = {
+                SheetHandle()
+                content()
+            }
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Remaining components — unchanged
+// ---------------------------------------------------------------------------
 
 @Composable
 fun EmptyState(
