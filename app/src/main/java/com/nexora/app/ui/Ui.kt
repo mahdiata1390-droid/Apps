@@ -83,7 +83,7 @@ fun PageHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, onBack, size = 38.dp)
+            CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, onBack, size = 42.dp)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -91,11 +91,12 @@ fun PageHeader(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = c.textPrimary,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (subtitle != null) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
