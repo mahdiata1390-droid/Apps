@@ -2,11 +2,12 @@ package com.nexora.app.design
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,9 +63,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-val CardShape = RoundedCornerShape(22.dp)
+val CardShape = RoundedCornerShape(26.dp)
+val CapsuleShape = RoundedCornerShape(50)
 
-/** Ambient neon background used by every screen. */
+/** Ambient neon background used by every screen. Liquid Glass needs something behind it to bend. */
 @Composable
 fun NexoraBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = LocalNexoraColors.current
@@ -76,9 +79,8 @@ fun NexoraBackground(modifier: Modifier = Modifier, content: @Composable () -> U
             Modifier
                 .size(440.dp)
                 .align(Alignment.TopEnd)
-                .padding(top = 0.dp)
                 .background(
-                    Brush.radialGradient(listOf(c.primary.copy(alpha = if (c.isDark) 0.28f else 0.14f), Color.Transparent)),
+                    Brush.radialGradient(listOf(c.primary.copy(alpha = if (c.isDark) 0.30f else 0.16f), Color.Transparent)),
                     CircleShape
                 )
         )
@@ -87,7 +89,16 @@ fun NexoraBackground(modifier: Modifier = Modifier, content: @Composable () -> U
                 .size(380.dp)
                 .align(Alignment.BottomStart)
                 .background(
-                    Brush.radialGradient(listOf(c.secondary.copy(alpha = if (c.isDark) 0.18f else 0.10f), Color.Transparent)),
+                    Brush.radialGradient(listOf(c.secondary.copy(alpha = if (c.isDark) 0.20f else 0.12f), Color.Transparent)),
+                    CircleShape
+                )
+        )
+        Box(
+            Modifier
+                .size(300.dp)
+                .align(Alignment.CenterEnd)
+                .background(
+                    Brush.radialGradient(listOf(c.info.copy(alpha = if (c.isDark) 0.12f else 0.08f), Color.Transparent)),
                     CircleShape
                 )
         )
@@ -104,14 +115,21 @@ fun GlassCard(
     shape: Shape = CardShape,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = LocalNexoraColors.current
-    val topColor = if (glow != null) glow.copy(alpha = if (c.isDark) 0.16f else 0.10f) else c.glassTop
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && onClick != null) 0.985f else 1f, label = "glassCardPress")
     Column(
         modifier = modifier
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(topColor, c.glassBottom)))
-            .border(1.dp, Brush.linearGradient(listOf(c.border, Color.Transparent)), shape)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .liquidGlass(shape = shape, tint = glow)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = interactions, indication = null) { onClick() }
+                } else Modifier
+            )
             .padding(padding),
         content = content
     )
@@ -166,9 +184,16 @@ fun Pill(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (filled) color.copy(alpha = 0.22f) else color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = if (filled) 0.6f else 0.28f), RoundedCornerShape(50))
+            .clip(CapsuleShape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        color.copy(alpha = if (filled) 0.28f else 0.16f),
+                        color.copy(alpha = if (filled) 0.16f else 0.08f),
+                    )
+                )
+            )
+            .border(1.dp, color.copy(alpha = if (filled) 0.55f else 0.26f), CapsuleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(text, style = MaterialTheme.typography.labelMedium, color = color)
@@ -185,16 +210,42 @@ fun NexoraButton(
     loading: Boolean = false,
 ) {
     val c = LocalNexoraColors.current
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled && !loading) 0.97f else 1f, label = "buttonPress")
+    val fill = if (enabled) {
+        Brush.linearGradient(
+            listOf(
+                c.primary.copy(alpha = 0.95f),
+                c.primaryDeep.copy(alpha = 0.95f),
+            )
+        )
+    } else {
+        Brush.linearGradient(listOf(c.surfaceHigh.copy(alpha = 0.7f), c.surfaceHigh.copy(alpha = 0.5f)))
+    }
+    val rim = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (enabled) 0.55f else 0.14f),
+            Color.White.copy(alpha = 0.06f),
+            Color.Black.copy(alpha = 0.18f),
+        )
+    )
     Row(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .defaultMinSize(minHeight = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                if (enabled) Brush.horizontalGradient(listOf(c.primary, c.primaryDeep))
-                else Brush.horizontalGradient(listOf(c.surfaceHigh, c.surfaceHigh))
-            )
-            .clickable(enabled = enabled && !loading) { onClick() }
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .clip(CapsuleShape)
+            .background(fill)
+            .border(1.dp, rim, CapsuleShape)
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled && !loading
+            ) { onClick() }
+            .padding(horizontal = 22.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -224,13 +275,19 @@ fun GhostButton(
     enabled: Boolean = true,
 ) {
     val c = LocalNexoraColors.current
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) 0.97f else 1f, label = "ghostPress")
     Row(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, c.border, RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .liquidGlass(shape = CapsuleShape, variant = LiquidGlassVariant.Clear, elevation = 6.dp)
+            .clickable(interactionSource = interactions, indication = null, enabled = enabled) { onClick() }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -251,14 +308,18 @@ fun CircleIconButton(
     tint: Color = LocalNexoraColors.current.textPrimary,
     size: Dp = 40.dp,
 ) {
-    val c = LocalNexoraColors.current
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "circlePress")
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .size(size)
-            .clip(CircleShape)
-            .background(c.glassTop)
-            .border(1.dp, c.border, CircleShape)
-            .clickable { onClick() },
+            .liquidGlass(shape = CircleShape, elevation = 8.dp)
+            .clickable(interactionSource = interactions, indication = null) { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(size / 2))
@@ -331,7 +392,7 @@ fun NexoraTextField(
         modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
         minLines = minLines,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         isError = isError,
         leadingIcon = if (leadingIcon != null) {
             { Icon(leadingIcon, contentDescription = null, tint = c.textMuted) }
@@ -345,8 +406,8 @@ fun NexoraTextField(
             cursorColor = c.primary,
             focusedTextColor = c.textPrimary,
             unfocusedTextColor = c.textPrimary,
-            focusedContainerColor = c.surface.copy(alpha = 0.4f),
-            unfocusedContainerColor = c.surface.copy(alpha = 0.25f),
+            focusedContainerColor = c.surface.copy(alpha = 0.45f),
+            unfocusedContainerColor = c.surface.copy(alpha = 0.28f),
             errorBorderColor = c.danger,
         )
     )
@@ -358,10 +419,8 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surface.copy(alpha = 0.7f))
-            .border(1.dp, c.border, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .liquidGlass(shape = CapsuleShape, elevation = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.Search, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(18.dp))
@@ -398,9 +457,7 @@ fun NexoraDropdown(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.surface.copy(alpha = 0.5f))
-                    .border(1.dp, c.border, RoundedCornerShape(14.dp))
+                    .liquidGlass(shape = RoundedCornerShape(18.dp), elevation = 6.dp)
                     .clickable { expanded = true }
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -438,6 +495,7 @@ fun NexoraDropdown(
     }
 }
 
+/** Glisse-style segmented control: one piece of glass with a lit glass thumb that slides. */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -448,21 +506,39 @@ fun SegmentedControl(
     val c = LocalNexoraColors.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(c.surface.copy(alpha = 0.6f))
-            .border(1.dp, c.border, RoundedCornerShape(14.dp))
+            .liquidGlass(shape = CapsuleShape, variant = LiquidGlassVariant.Clear, elevation = 6.dp)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex
-            val bg by animateColorAsState(if (selected) c.primary else Color.Transparent, label = "segment")
+            val thumbTop by animateColorAsState(
+                if (selected) c.primary.copy(alpha = 0.92f) else Color.Transparent,
+                label = "segmentTop"
+            )
+            val thumbBottom by animateColorAsState(
+                if (selected) c.primaryDeep.copy(alpha = 0.92f) else Color.Transparent,
+                label = "segmentBottom"
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(bg)
-                    .clickable { onSelect(index) }
+                    .clip(CapsuleShape)
+                    .background(Brush.verticalGradient(listOf(thumbTop, thumbBottom)))
+                    .then(
+                        if (selected) {
+                            Modifier.border(
+                                1.dp,
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.05f))
+                                ),
+                                CapsuleShape
+                            )
+                        } else Modifier
+                    )
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                        onSelect(index)
+                    }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -490,7 +566,7 @@ fun NexoraSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -511,7 +587,7 @@ fun NexoraSwitchRow(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = c.primary,
                 uncheckedThumbColor = c.textMuted,
-                uncheckedTrackColor = c.surfaceHigh,
+                uncheckedTrackColor = c.surfaceHigh.copy(alpha = 0.6f),
                 uncheckedBorderColor = c.border,
             )
         )
@@ -535,7 +611,7 @@ fun StatTile(
                     Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(tint.copy(alpha = 0.16f)),
+                        .background(tint.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
@@ -602,14 +678,15 @@ fun NexoraProgressBar(progress: Float, modifier: Modifier = Modifier, color: Col
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(50))
-            .background(c.surfaceHigh)
+            .clip(CapsuleShape)
+            .background(c.surfaceHigh.copy(alpha = 0.7f))
+            .border(1.dp, c.border, CapsuleShape)
     ) {
         Box(
             Modifier
                 .fillMaxWidth(animated)
                 .height(height)
-                .clip(RoundedCornerShape(50))
+                .clip(CapsuleShape)
                 .background(Brush.horizontalGradient(listOf(c.primaryDeep, color)))
         )
     }
@@ -629,6 +706,7 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = c.surfaceHigh,
+        shape = RoundedCornerShape(28.dp),
         title = { Text(title, color = c.textPrimary) },
         text = { Text(message, color = c.textSecondary) },
         confirmButton = {
@@ -660,9 +738,19 @@ fun ChoiceChips(
             val c = LocalNexoraColors.current
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(if (selected) c.primary.copy(alpha = 0.22f) else c.surface.copy(alpha = 0.5f))
-                    .border(1.dp, if (selected) c.primary else c.border, RoundedCornerShape(50))
+                    .clip(CapsuleShape)
+                    .background(
+                        if (selected) {
+                            Brush.verticalGradient(
+                                listOf(c.primary.copy(alpha = 0.30f), c.primaryDeep.copy(alpha = 0.18f))
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                listOf(c.surface.copy(alpha = 0.55f), c.surface.copy(alpha = 0.35f))
+                            )
+                        }
+                    )
+                    .border(1.dp, if (selected) c.primary.copy(alpha = 0.7f) else c.border, CapsuleShape)
                     .clickable { onSelect(index) }
                     .padding(horizontal = 14.dp, vertical = 9.dp)
             ) {
@@ -689,9 +777,7 @@ fun InfoBanner(icon: ImageVector, text: String, modifier: Modifier = Modifier, t
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = 0.10f))
-            .border(1.dp, tint.copy(alpha = 0.24f), RoundedCornerShape(14.dp))
+            .liquidGlass(shape = RoundedCornerShape(18.dp), variant = LiquidGlassVariant.Clear, tint = tint, elevation = 4.dp)
             .padding(12.dp),
         verticalAlignment = Alignment.Top
     ) {
@@ -714,7 +800,7 @@ fun KeyValueRow(label: String, value: String, modifier: Modifier = Modifier, val
 fun IconTextButton(icon: ImageVector, text: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = LocalNexoraColors.current.primary) {
     Row(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -739,7 +825,7 @@ fun SheetHandle() {
             Modifier
                 .width(38.dp)
                 .height(4.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(CapsuleShape)
                 .background(LocalNexoraColors.current.textMuted.copy(alpha = 0.5f))
         )
     }
