@@ -41,19 +41,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Local Gradle properties
-        run: |
-          mkdir -p app
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+        run: printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      - name: Validate Gradle wrapper
-        run: |
-          ./gradlew --version
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --no-configuration-cache
 
       - name: Build debug APK
-        run: |
-          ./gradlew assembleDebug \
-            --no-daemon \
-            --no-configuration-cache
+        run: ./gradlew assembleDebug --no-daemon --no-configuration-cache
 
       - name: Locate debug APK
         id: apk
@@ -64,7 +58,6 @@ jobs:
             exit 1
           fi
           echo "path=$APK" >> $GITHUB_OUTPUT
-          echo "Found APK: $APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -72,3 +65,11 @@ jobs:
           name: Apps-debug-apk
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests
+          if-no-files-found: ignore

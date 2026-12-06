@@ -2,6 +2,7 @@ package com.nexora.app
 
 import android.app.Application
 import android.util.Log
+import com.nexora.app.core.CrashReporter
 import com.nexora.app.core.Dates
 import com.nexora.app.data.db.NexoraDatabase
 import com.nexora.app.data.prefs.SettingsRepository
@@ -27,6 +28,7 @@ class NexoraApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)
         runCatching { Notifier.ensureChannels(this) }
             .onFailure { Log.e(TAG, "Unable to create notification channels", it) }
     }
