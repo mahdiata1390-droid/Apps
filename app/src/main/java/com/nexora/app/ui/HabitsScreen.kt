@@ -58,6 +58,9 @@ import com.nexora.app.design.NexoraProgressBar
 import com.nexora.app.design.NexoraSwitchRow
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
+import com.nexora.app.design.PremiumHeroCard
+import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.domain.Habits
 import com.nexora.app.i18n.LocalStrings
 import kotlinx.coroutines.launch
@@ -76,56 +79,82 @@ fun HabitsScreen(container: AppContainer, settings: AppSettings) {
     var editing by remember { mutableStateOf<HabitEntity?>(null) }
     var showEditor by remember { mutableStateOf(false) }
 
+    val doneTodayIds = remember(logs, todayKey) {
+        logs.asSequence().filter { it.dateKey == todayKey }.map { it.habitId }.toSet()
+    }
+    val doneToday = remember(habits, doneTodayIds) { habits.count { it.id in doneTodayIds } }
+    val bestStreak = remember(habits, logs) {
+        habits.maxOfOrNull { Habits.stats(it, logs).currentStreak } ?: 0
+    }
+    val avgRate = remember(habits, logs) {
+        if (habits.isEmpty()) 0 else (habits.sumOf { Habits.stats(it, logs).completionRate.toDouble() } / habits.size * 100).toInt()
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(
-            s.habits,
-            "${habits.count { habit -> logs.any { it.habitId == habit.id && it.dateKey == todayKey } }}/${habits.size} ${s.today}"
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PageBottomPadding,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 40.dp, tint = c.primary)
-        }
-        if (habits.isEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                EmptyCard(Icons.Outlined.LocalFireDepartment, s.emptyHabits, s.emptyHabitsDesc, s.addFirstHabit) {
-                    editing = null; showEditor = true
+            item(key = "title") {
+                PremiumPageTitle(s.habits, "$doneToday/${habits.size} ${s.today}") {
+                    CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 44.dp, tint = c.primary)
                 }
             }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PageBottomPadding,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+
+            item(key = "hero") {
+                PremiumHeroCard(
+                    eyebrow = s.today,
+                    value = "$doneToday/${habits.size}",
+                    supporting = if (habits.isEmpty()) s.emptyHabitsDesc else "$avgRate% · ${s.last30Days}",
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    footer = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PremiumMetric(s.habitStreakLabel, "$bestStreak", c.warning, Modifier.weight(1f))
+                            PremiumMetric(s.today, "$doneToday", c.success, Modifier.weight(1f))
+                            PremiumMetric(s.all, "${habits.size}", c.info, Modifier.weight(1f))
+                        }
+                    }
+                )
+            }
+
+            if (habits.isEmpty()) {
+                item(key = "empty") {
+                    EmptyCard(Icons.Outlined.LocalFireDepartment, s.emptyHabits, s.emptyHabitsDesc, s.addFirstHabit) {
+                        editing = null; showEditor = true
+                    }
+                }
+            } else {
                 items(habits, key = { it.id }) { habit ->
                     val stats = Habits.stats(habit, logs)
-                    val doneToday = logs.any { it.habitId == habit.id && it.dateKey == todayKey }
+                    val isDone = habit.id in doneTodayIds
                     val color = runCatching { Color(android.graphics.Color.parseColor(habit.colorHex)) }.getOrDefault(c.primary)
                     GlassCard(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        glow = if (doneToday) c.success else color,
+                        Modifier.fillMaxWidth(),
+                        glow = if (isDone) c.success else color,
                         onClick = { editing = habit; showEditor = true }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier
-                                    .size(44.dp)
+                                    .size(46.dp)
                                     .clip(CircleShape)
-                                    .background(if (doneToday) c.success.copy(alpha = 0.2f) else color.copy(alpha = 0.14f))
-                                    .clickable {
-                                        scope.launch { container.habits.toggle(habit.id) }
-                                    },
+                                    .background(if (isDone) c.success.copy(alpha = 0.22f) else color.copy(alpha = 0.14f))
+                                    .border(1.dp, (if (isDone) c.success else color).copy(alpha = 0.32f), CircleShape)
+                                    .clickable { scope.launch { container.habits.toggle(habit.id) } },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    if (doneToday) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
+                                    if (isDone) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
                                     contentDescription = null,
-                                    tint = if (doneToday) c.success else color,
+                                    tint = if (isDone) c.success else color,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(habit.name, style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1)
-                                Spacer(Modifier.height(3.dp))
+                                Spacer(Modifier.height(4.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Pill("${stats.currentStreak} ${s.habitStreakLabel}", c.warning)
                                     Pill("${stats.weekDone}/${stats.weekTarget} ${s.thisWeek}", color)
@@ -134,16 +163,16 @@ fun HabitsScreen(container: AppContainer, settings: AppSettings) {
                             Text(
                                 "${(stats.completionRate * 100).toInt()}%",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = c.textMuted
+                                color = if (isDone) c.success else c.textMuted
                             )
                         }
-                        Spacer(Modifier.height(10.dp))
-                        NexoraProgressBar(stats.completionRate, color = if (doneToday) c.success else color)
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
+                        NexoraProgressBar(stats.completionRate, color = if (isDone) c.success else color)
+                        Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(s.last30Days, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
                             Spacer(Modifier.width(8.dp))
-                            HeatmapRow(stats.last30.takeLast(13), cellSize = 15.dp, color = if (doneToday) c.success else color)
+                            HeatmapRow(stats.last30.takeLast(13), cellSize = 15.dp, color = if (isDone) c.success else color)
                         }
                     }
                 }
