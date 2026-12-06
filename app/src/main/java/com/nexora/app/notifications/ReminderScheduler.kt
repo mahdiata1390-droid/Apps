@@ -46,13 +46,20 @@ class ReminderScheduler(private val context: Context) {
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
             }
         } catch (_: SecurityException) {
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
+            runCatching {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
+            }
+        } catch (_: RuntimeException) {
+            // Vendor AlarmManager implementations can reject alarms while permissions/state change.
+            // A missing reminder must never terminate the app process.
         }
     }
 
     fun cancel(kind: String, id: Long) {
-        val pi = pendingIntent(kind, id, "", "", Notifier.CHANNEL_REMINDERS)
-        alarmManager?.cancel(pi)
+        runCatching {
+            val pi = pendingIntent(kind, id, "", "", Notifier.CHANNEL_REMINDERS)
+            alarmManager?.cancel(pi)
+        }
     }
 
     fun cancelTask(taskId: Long) = cancel("task", taskId)
@@ -109,9 +116,8 @@ class ReminderScheduler(private val context: Context) {
     }
 
     fun nextRecurringStart(event: EventEntity): Long? {
-        if (event.recurrence == Recurrence.NONE.name) return null
+        if (event.recurrence == Recurrence.NONE.name || event.endAt < event.startAt) return null
         var candidate = event.startAt
-        val duration = event.endAt - event.startAt
         var guard = 0
         while (candidate <= System.currentTimeMillis() && guard < 400) {
             candidate = when (event.recurrence) {
@@ -122,7 +128,6 @@ class ReminderScheduler(private val context: Context) {
             }
             guard++
         }
-        if (candidate <= System.currentTimeMillis()) return null
-        return candidate.also { if (duration < 0) null }
+        return candidate.takeIf { it > System.currentTimeMillis() }
     }
 }

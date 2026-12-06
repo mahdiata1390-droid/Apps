@@ -7,6 +7,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.abs
 
 /** Persian (Jalaali) calendar conversion, ported from the widely used jalaali algorithm. */
@@ -76,15 +77,13 @@ object PersianCalendar {
 
     private fun d2j(jdn: Int): JalaliDate {
         val g = d2g(jdn)
-        var gy = g.first
+        val gy = g.first
         var jy = gy - 621
         val r = jalCal(jy, false)
         val jdn1f = g2d(gy, 3, r.march)
         var k = jdn - jdn1f
         if (k >= 0) {
-            if (k <= 185) {
-                return JalaliDate(jy, 1 + div(k, 31), mod(k, 31) + 1)
-            }
+            if (k <= 185) return JalaliDate(jy, 1 + div(k, 31), mod(k, 31) + 1)
             k -= 186
         } else {
             jy -= 1
@@ -110,42 +109,23 @@ object PersianCalendar {
 
 object Dates {
     val zone: ZoneId get() = ZoneId.systemDefault()
-
     fun now(): Long = System.currentTimeMillis()
-
-    fun startOfDay(millis: Long): Long =
-        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
-
-    fun endOfDay(millis: Long): Long = startOfDay(millis) + 24L * 60 * 60 * 1000 - 1
-
+    fun startOfDay(millis: Long): Long = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+    fun endOfDay(millis: Long): Long = toLocalDate(millis).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
     fun todayStart(): Long = startOfDay(now())
-
     fun toLocalDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
-
     fun toLocalDateTime(millis: Long): LocalDateTime = Instant.ofEpochMilli(millis).atZone(zone).toLocalDateTime()
-
-    fun fromDate(date: LocalDate, time: LocalTime = LocalTime.MIDNIGHT): Long =
-        date.atTime(time).atZone(zone).toInstant().toEpochMilli()
-
+    fun fromDate(date: LocalDate, time: LocalTime = LocalTime.MIDNIGHT): Long = date.atTime(time).atZone(zone).toInstant().toEpochMilli()
     fun addDays(millis: Long, days: Long): Long = fromDate(toLocalDate(millis).plusDays(days))
-
     fun addMonths(millis: Long, months: Long): Long = fromDate(toLocalDate(millis).plusMonths(months))
-
     fun isSameDay(a: Long, b: Long): Boolean = toLocalDate(a) == toLocalDate(b)
-
-    fun isToday(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now()
-
-    fun isTomorrow(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now().plusDays(1)
-
-    fun isYesterday(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now().minusDays(1)
-
+    fun isToday(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now(zone)
+    fun isTomorrow(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now(zone).plusDays(1)
+    fun isYesterday(millis: Long): Boolean = toLocalDate(millis) == LocalDate.now(zone).minusDays(1)
     fun dayKey(millis: Long): String = toLocalDate(millis).toString()
-
     fun monthKey(millis: Long): String = toLocalDate(millis).toString().substring(0, 7)
-
     fun daysBetween(a: Long, b: Long): Long = ChronoUnit.DAYS.between(toLocalDate(a), toLocalDate(b))
 
-    /** First day of the week containing [date]: Saturday for Persian, Monday otherwise. */
     fun weekStart(date: LocalDate, persian: Boolean): LocalDate {
         val target = if (persian) DayOfWeek.SATURDAY else DayOfWeek.MONDAY
         var d = date
@@ -153,12 +133,9 @@ object Dates {
         return d
     }
 
-    fun weekDays(start: Long, count: Int = 7): List<Long> = (0 until count).map { addDays(start, it.toLong()) }
-
+    fun weekDays(start: Long, count: Int = 7): List<Long> = (0 until count.coerceAtLeast(0)).map { addDays(start, it.toLong()) }
     fun daysInMonth(year: Int, month: Int): Int = LocalDate.of(year, month, 1).lengthOfMonth()
-
     fun startOfMonth(millis: Long): Long = fromDate(toLocalDate(millis).withDayOfMonth(1))
-
     fun monthDays(millis: Long): List<Long> {
         val d = toLocalDate(millis)
         return (1..d.lengthOfMonth()).map { fromDate(d.withDayOfMonth(it)) }
@@ -167,24 +144,31 @@ object Dates {
 
 /** Human readable date/time formatting with Persian digit support. */
 object Fmt {
-    private val enMonths = listOf(
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    )
-    private val enFullMonths = listOf(
-        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"
-    )
+    private val formattingLocale = Locale.US
+    private val enMonths = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    private val enFullMonths = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
     val enWeekdaysShort = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     val enWeekdaysFull = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    fun faMonths(): List<String> = listOf(
-        "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
-    )
+    fun faMonths(): List<String> = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+    fun faWeekdaysShort(): List<String> = DayOfWeek.entries.map { weekdayName(it, true) }
+    fun faWeekdaysFull(): List<String> = DayOfWeek.entries.map { weekdayName(it, true) }
+    fun faWeekdaysForDate(): List<String> = (0L..6L).map { weekdayName(DayOfWeek.SATURDAY.plus(it), true) }
 
-    fun faWeekdaysShort(): List<String> = listOf("دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه")
-    fun faWeekdaysFull(): List<String> = listOf("دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه")
-
-    fun faWeekdaysForDate(): List<String> = listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+    fun weekdayName(day: DayOfWeek, fa: Boolean, short: Boolean = true): String = if (fa) {
+        when (day) {
+            DayOfWeek.SATURDAY -> "شنبه"
+            DayOfWeek.SUNDAY -> "یکشنبه"
+            DayOfWeek.MONDAY -> "دوشنبه"
+            DayOfWeek.TUESDAY -> "سه‌شنبه"
+            DayOfWeek.WEDNESDAY -> "چهارشنبه"
+            DayOfWeek.THURSDAY -> "پنجشنبه"
+            DayOfWeek.FRIDAY -> "جمعه"
+        }
+    } else {
+        val index = day.value - 1
+        if (short) enWeekdaysShort[index] else enWeekdaysFull[index]
+    }
 
     fun digits(text: String, fa: Boolean): String {
         if (!fa) return text
@@ -194,16 +178,16 @@ object Fmt {
 
     fun number(value: Number, fa: Boolean = false): String {
         val raw = when (value) {
-            is Double -> if (abs(value - value.toLong()) < 0.005) value.toLong().toString() else String.format("%.2f", value)
-            is Float -> if (abs(value - value.toLong()) < 0.005) value.toLong().toString() else String.format("%.2f", value)
+            is Double -> if (!value.isFinite()) "0" else if (abs(value - value.toLong()) < 0.005) value.toLong().toString() else String.format(formattingLocale, "%.2f", value)
+            is Float -> if (!value.isFinite()) "0" else if (abs(value - value.toLong()) < 0.005) value.toLong().toString() else String.format(formattingLocale, "%.2f", value)
             else -> value.toString()
         }
         return digits(groupDigits(raw), fa)
     }
 
     fun groupDigits(raw: String): String {
-        val parts = raw.split('.')
-        val intPart = parts[0]
+        val parts = raw.split('.', limit = 2)
+        val intPart = parts.firstOrNull().orEmpty().ifBlank { "0" }
         val negative = intPart.startsWith("-")
         val digitsOnly = if (negative) intPart.drop(1) else intPart
         val grouped = digitsOnly.reversed().chunked(3).joinToString(",").reversed()
@@ -213,31 +197,22 @@ object Fmt {
 
     fun money(amount: Double, currency: String, fa: Boolean = false): String {
         val symbol = when (currency.uppercase()) {
-            "USD" -> "$"
-            "EUR" -> "€"
-            "GBP" -> "£"
-            "IRR", "IRT" -> "﷼"
-            "AED" -> "د.إ"
-            "TRY" -> "₺"
-            "JPY" -> "¥"
-            "CNY" -> "¥"
-            "CAD" -> "C$"
-            "AUD" -> "A$"
-            "INR" -> "₹"
+            "USD" -> "$"; "EUR" -> "€"; "GBP" -> "£"; "IRR", "IRT" -> "﷼"; "AED" -> "د.إ"
+            "TRY" -> "₺"; "JPY", "CNY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; "INR" -> "₹"
             else -> currency.uppercase()
         }
-        val body = digits(groupDigits(String.format("%.2f", abs(amount))), fa)
-        val sign = if (amount < 0) "-" else ""
+        val safeAmount = amount.takeIf { it.isFinite() } ?: 0.0
+        val body = digits(groupDigits(String.format(formattingLocale, "%.2f", abs(safeAmount))), fa)
+        val sign = if (safeAmount < 0) "-" else ""
         return if (currency.uppercase() in listOf("IRR", "IRT")) "$sign$body $symbol" else "$sign$symbol$body"
     }
 
     fun time(millis: Long, fa: Boolean = false): String {
         val t = Dates.toLocalDateTime(millis)
-        return digits(String.format("%02d:%02d", t.hour, t.minute), fa)
+        return digits(String.format(formattingLocale, "%02d:%02d", t.hour, t.minute), fa)
     }
 
-    fun time(hour: Int, minute: Int, fa: Boolean = false): String =
-        digits(String.format("%02d:%02d", hour, minute), fa)
+    fun time(hour: Int, minute: Int, fa: Boolean = false): String = digits(String.format(formattingLocale, "%02d:%02d", hour, minute), fa)
 
     fun date(millis: Long, fa: Boolean = false, includeYear: Boolean = true): String {
         val d = Dates.toLocalDate(millis)
@@ -246,35 +221,25 @@ object Fmt {
             val label = "${j.day} ${faMonths()[j.month - 1]}" + if (includeYear) " ${j.year}" else ""
             digits(label, true)
         } else {
-            val label = "${enMonths[d.monthValue - 1]} ${d.dayOfMonth}" + if (includeYear) ", ${d.year}" else ""
-            label
+            "${enMonths[d.monthValue - 1]} ${d.dayOfMonth}" + if (includeYear) ", ${d.year}" else ""
         }
     }
 
-    /** Month and year only: "September 2026" / "شهریور ۱۴۰۵". */
     fun monthYear(millis: Long, fa: Boolean = false): String {
         val d = Dates.toLocalDate(millis)
         return if (fa) {
             val j = PersianCalendar.toJalali(d)
             digits("${faMonths()[j.month - 1]} ${j.year}", true)
-        } else {
-            "${enFullMonths[d.monthValue - 1]} ${d.year}"
-        }
+        } else "${enFullMonths[d.monthValue - 1]} ${d.year}"
     }
 
-    fun weekdayShort(millis: Long, fa: Boolean = false): String {
-        val d = Dates.toLocalDate(millis)
-        return if (fa) faWeekdaysForDate()[d.dayOfWeek.value % 7] else enWeekdaysShort[d.dayOfWeek.value - 1]
-    }
+    fun weekdayShort(millis: Long, fa: Boolean = false): String = weekdayName(Dates.toLocalDate(millis).dayOfWeek, fa)
 
     fun duration(minutes: Int, fa: Boolean = false): String {
-        val h = minutes / 60
-        val m = minutes % 60
-        val text = when {
-            h == 0 -> "${m}m"
-            m == 0 -> "${h}h"
-            else -> "${h}h ${m}m"
-        }
+        val safeMinutes = minutes.coerceAtLeast(0)
+        val h = safeMinutes / 60
+        val m = safeMinutes % 60
+        val text = when { h == 0 -> "${m}m"; m == 0 -> "${h}h"; else -> "${h}h ${m}m" }
         return digits(text, fa)
     }
 
@@ -282,6 +247,6 @@ object Fmt {
         Dates.isToday(millis) -> if (fa) "امروز" else "Today"
         Dates.isTomorrow(millis) -> if (fa) "فردا" else "Tomorrow"
         Dates.isYesterday(millis) -> if (fa) "دیروز" else "Yesterday"
-        else -> date(millis, fa, includeYear = Dates.toLocalDate(millis).year != LocalDate.now().year)
+        else -> date(millis, fa, includeYear = Dates.toLocalDate(millis).year != LocalDate.now(Dates.zone).year)
     }
 }
