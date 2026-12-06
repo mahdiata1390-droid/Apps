@@ -15,10 +15,10 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nexora_settings")
 
 data class AppSettings(
-    val language: String = "en",
+    val language: String = "fa",
     val themeMode: String = "dark",
-    val currency: String = "USD",
-    val persianCalendar: Boolean = false,
+    val currency: String = "IRT",
+    val persianCalendar: Boolean = true,
     val notificationsTask: Boolean = true,
     val notificationsEvent: Boolean = true,
     val notificationsHabit: Boolean = true,
@@ -36,12 +36,15 @@ data class AppSettings(
     val dashboardOrder: String = "PROGRESS,TASKS,REMINDERS,GOALS,HABITS,CALENDAR,FINANCE,WEEKLY,AI",
     val dashboardHidden: String = "",
     val onboardingDone: Boolean = false,
+    val profileName: String = "",
+    val profileBio: String = "",
 ) {
     val persian: Boolean get() = language == "fa"
     val usePersianCalendar: Boolean get() = persianCalendar
     val cloudAiConfigured: Boolean get() = aiBaseUrl.isNotBlank() && aiApiKey.isNotBlank() && aiModel.isNotBlank()
     val dashboardOrderList: List<String> get() = dashboardOrder.split(",").filter { it.isNotBlank() }
     val dashboardHiddenSet: Set<String> get() = dashboardHidden.split(",").filter { it.isNotBlank() }.toSet()
+    val currencyLabel: String get() = if (currency == "IRT") "تومان" else currency
 }
 
 class SettingsRepository(private val context: Context) {
@@ -67,14 +70,18 @@ class SettingsRepository(private val context: Context) {
         val dashboardOrder = stringPreferencesKey("dashboard_order")
         val dashboardHidden = stringPreferencesKey("dashboard_hidden")
         val onboarding = booleanPreferencesKey("onboarding_done")
+        val profileName = stringPreferencesKey("profile_name")
+        val profileBio = stringPreferencesKey("profile_bio")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
+        val language = p[Keys.language] ?: "fa"
+        val savedCurrency = p[Keys.currency]
         AppSettings(
-            language = p[Keys.language] ?: "en",
+            language = language,
             themeMode = p[Keys.themeMode] ?: "dark",
-            currency = p[Keys.currency] ?: "USD",
-            persianCalendar = p[Keys.persianCalendar] ?: ((p[Keys.language] ?: "en") == "fa"),
+            currency = when (savedCurrency) { null, "IRR" -> "IRT"; else -> savedCurrency },
+            persianCalendar = p[Keys.persianCalendar] ?: (language == "fa"),
             notificationsTask = p[Keys.notifyTask] ?: true,
             notificationsEvent = p[Keys.notifyEvent] ?: true,
             notificationsHabit = p[Keys.notifyHabit] ?: true,
@@ -89,22 +96,18 @@ class SettingsRepository(private val context: Context) {
             aiApiKey = p[Keys.aiApiKey] ?: "",
             aiModel = p[Keys.aiModel] ?: "gpt-4o-mini",
             aiAllowFinance = p[Keys.aiAllowFinance] ?: false,
-            dashboardOrder = p[Keys.dashboardOrder]
-                ?: "PROGRESS,TASKS,REMINDERS,GOALS,HABITS,CALENDAR,FINANCE,WEEKLY,AI",
+            dashboardOrder = p[Keys.dashboardOrder] ?: "PROGRESS,TASKS,REMINDERS,GOALS,HABITS,CALENDAR,FINANCE,WEEKLY,AI",
             dashboardHidden = p[Keys.dashboardHidden] ?: "",
             onboardingDone = p[Keys.onboarding] ?: false,
+            profileName = p[Keys.profileName] ?: "",
+            profileBio = p[Keys.profileBio] ?: "",
         )
     }
 
     suspend fun current(): AppSettings = settings.first()
-
-    suspend fun setLanguage(code: String) = context.dataStore.edit { p ->
-        p[Keys.language] = code
-        p[Keys.persianCalendar] = code == "fa"
-    }
-
+    suspend fun setLanguage(code: String) = context.dataStore.edit { p -> p[Keys.language] = code; p[Keys.persianCalendar] = code == "fa" }
     suspend fun setThemeMode(mode: String) = context.dataStore.edit { it[Keys.themeMode] = mode }
-    suspend fun setCurrency(code: String) = context.dataStore.edit { it[Keys.currency] = code.uppercase() }
+    suspend fun setCurrency(code: String) = context.dataStore.edit { it[Keys.currency] = if (code.uppercase() == "IRR") "IRT" else code.uppercase() }
     suspend fun setPersianCalendar(value: Boolean) = context.dataStore.edit { it[Keys.persianCalendar] = value }
     suspend fun setNotifyTask(value: Boolean) = context.dataStore.edit { it[Keys.notifyTask] = value }
     suspend fun setNotifyEvent(value: Boolean) = context.dataStore.edit { it[Keys.notifyEvent] = value }
@@ -123,4 +126,5 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDashboardOrder(value: String) = context.dataStore.edit { it[Keys.dashboardOrder] = value }
     suspend fun setDashboardHidden(value: String) = context.dataStore.edit { it[Keys.dashboardHidden] = value }
     suspend fun setOnboardingDone(value: Boolean = true) = context.dataStore.edit { it[Keys.onboarding] = value }
+    suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
 }
