@@ -2,7 +2,6 @@ package com.nexora.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +16,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.LocationOn
@@ -59,6 +56,9 @@ import com.nexora.app.design.MonthGrid
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.NexoraSwitchRow
 import com.nexora.app.design.Pill
+import com.nexora.app.design.PremiumHeroCard
+import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.design.SegmentedControl
 import com.nexora.app.i18n.LocalStrings
 import kotlinx.coroutines.launch
@@ -83,6 +83,8 @@ fun CalendarScreen(container: AppContainer, settings: AppSettings) {
     val marked = events.groupBy { Dates.startOfDay(it.startAt) }.mapValues { (_, list) ->
         runCatching { Color(android.graphics.Color.parseColor(list.first().colorHex)) }.getOrDefault(c.primary)
     }
+    val todayCount = remember(events) { events.count { Dates.isToday(it.startAt) } }
+    val upcomingCount = remember(events) { events.count { it.startAt >= Dates.now() } }
     val rangeEvents = when (view) {
         CalView.DAY -> events.filter { Dates.isSameDay(it.startAt, selected) }
         CalView.WEEK -> {
@@ -97,19 +99,35 @@ fun CalendarScreen(container: AppContainer, settings: AppSettings) {
     }.sortedBy { it.startAt }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(
-            s.calendar,
-            "${events.count { Dates.isToday(it.startAt) }} ${s.eventsToday}"
-        ) {
-            CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 40.dp, tint = c.primary)
-        }
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PageBottomPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+            item(key = "title") {
+                PremiumPageTitle(s.calendar, "$todayCount ${s.eventsToday}") {
+                    CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 44.dp, tint = c.primary)
+                }
+            }
+
+            item(key = "hero") {
+                PremiumHeroCard(
+                    eyebrow = Fmt.monthYear(monthAnchor, persian),
+                    value = "$todayCount",
+                    supporting = "$upcomingCount ${s.upcoming}",
+                    icon = Icons.Outlined.CalendarMonth,
+                    footer = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PremiumMetric(s.eventsToday, "$todayCount", c.info, Modifier.weight(1f))
+                            PremiumMetric(s.upcoming, "$upcomingCount", c.secondary, Modifier.weight(1f))
+                            PremiumMetric(s.all, "${events.size}", c.success, Modifier.weight(1f))
+                        }
+                    }
+                )
+            }
+
+            item(key = "grid") {
+                Column {
                     GlassCard(Modifier.fillMaxWidth()) {
                         MonthGrid(
                             monthAnchor = monthAnchor,
@@ -129,11 +147,10 @@ fun CalendarScreen(container: AppContainer, settings: AppSettings) {
                     )
                 }
             }
-            item {
+
+            item(key = "range-header") {
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -153,28 +170,25 @@ fun CalendarScreen(container: AppContainer, settings: AppSettings) {
                     )
                 }
             }
+
             if (rangeEvents.isEmpty()) {
-                item {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        EmptyCard(Icons.Outlined.Event, s.noEvents, s.noEventsDesc, s.addFirstEvent) {
-                            editing = null; showEditor = true
-                        }
+                item(key = "empty") {
+                    EmptyCard(Icons.Outlined.Event, s.noEvents, s.noEventsDesc, s.addFirstEvent) {
+                        editing = null; showEditor = true
                     }
                 }
             } else {
                 items(rangeEvents, key = { it.id }) { event ->
-                    Box(Modifier.padding(horizontal = 16.dp)) {
-                        EventCard(
-                            event = event,
-                            persian = persian,
-                            onClick = {
-                                selected = Dates.startOfDay(event.startAt)
-                                editing = event
-                                showEditor = true
-                            },
-                            onDelete = { deleting = event }
-                        )
-                    }
+                    EventCard(
+                        event = event,
+                        persian = persian,
+                        onClick = {
+                            selected = Dates.startOfDay(event.startAt)
+                            editing = event
+                            showEditor = true
+                        },
+                        onDelete = { deleting = event }
+                    )
                 }
             }
         }
@@ -210,7 +224,7 @@ private fun EventCard(event: EventEntity, persian: Boolean, onClick: () -> Unit,
             Column(
                 Modifier
                     .width(4.dp)
-                    .height(40.dp)
+                    .height(44.dp)
                     .clip(RoundedCornerShape(50))
                     .background(color)
             ) { }
