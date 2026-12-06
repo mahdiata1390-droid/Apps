@@ -16,13 +16,41 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Native Jetpack Compose interpretation of Glisse's Liquid Glass material.
+ * Lightweight Liquid Glass used for cards inside scrolling lists.
  *
- * This intentionally avoids a WebView and expensive real-time blur. The layered translucent
- * fill, lit rim and soft elevation keep scrolling smooth on mid-range Android devices while
- * retaining the iOS 26-style depth over [NexoraBackground]'s colourful backdrop.
+ * No elevation/shadow (shadow RenderNodes per-item in a LazyColumn are the
+ * single biggest Compose scroll cost on mid-range Android devices). The
+ * material look still reads clearly over [NexoraBackground] thanks to the
+ * soft vertical gradient and the thin lit border.
  */
 fun Modifier.liquidGlass(
+    shape: Shape,
+    tint: Color = Color.Transparent,
+): Modifier = this
+    .clip(shape)
+    .background(
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.14f),
+                tint.copy(alpha = 0.06f),
+                Color.White.copy(alpha = 0.03f),
+            )
+        )
+    )
+    .border(
+        width = 1.dp,
+        color = Color.White.copy(alpha = 0.18f),
+        shape = shape,
+    )
+
+/**
+ * Floating Liquid Glass for chrome that visually hovers over the content
+ * (bottom bar, bottom sheets, floating buttons). Keeps the hero iOS 26
+ * look with a drop shadow and a gradient rim.
+ *
+ * Use sparingly – one or two of these per screen max.
+ */
+fun Modifier.floatingGlass(
     shape: Shape,
     tint: Color = Color.Transparent,
     elevation: Dp = 14.dp,
@@ -63,11 +91,15 @@ fun LiquidGlassSurface(
     tint: Color = LocalNexoraColors.current.primary,
     elevation: Dp = 14.dp,
     padding: Dp = 16.dp,
+    floating: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
-            .liquidGlass(shape = shape, tint = tint, elevation = elevation)
+            .then(
+                if (floating) Modifier.floatingGlass(shape = shape, tint = tint, elevation = elevation)
+                else Modifier.liquidGlass(shape = shape, tint = tint)
+            )
             .padding(padding),
         content = content,
     )
