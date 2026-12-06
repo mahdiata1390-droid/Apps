@@ -93,7 +93,15 @@ object PersianCalendar {
         return JalaliDate(jy, 7 + div(k, 30), mod(k, 30) + 1)
     }
 
-    fun toJalali(date: LocalDate): JalaliDate = d2j(date.toEpochDay().toInt() + 2440588)
+    fun toJalali(date: LocalDate): JalaliDate {
+        val raw = d2j(date.toEpochDay().toInt() + 2440588)
+        // Safety net: clamp any out-of-range month/day from edge-case conversions
+        // so the UI never crashes. The Jalaali algorithm is correct in normal ranges
+        // but we guard against any numeric overflow or unexpected input.
+        val safeMonth = raw.month.coerceIn(1, 12)
+        val safeDay = raw.day.coerceIn(1, 31)
+        return JalaliDate(raw.year, safeMonth, safeDay)
+    }
 
     fun toGregorian(jy: Int, jm: Int, jd: Int): LocalDate =
         LocalDate.ofEpochDay((j2d(jy, jm, jd) - 2440588).toLong())
@@ -142,6 +150,10 @@ object Dates {
     }
 }
 
+/** Safe list access that never throws IndexOutOfBoundsException. Falls back to first or empty. */
+private fun <T> List<T>.safeGet(index: Int, fallback: T): T =
+    if (index in indices) this[index] else fallback
+
 /** Human readable date/time formatting with Persian digit support. */
 object Fmt {
     private val formattingLocale = Locale.US
@@ -166,7 +178,7 @@ object Fmt {
             DayOfWeek.FRIDAY -> "جمعه"
         }
     } else {
-        val index = day.value - 1
+        val index = (day.value - 1).coerceIn(0, 6)
         if (short) enWeekdaysShort[index] else enWeekdaysFull[index]
     }
 
@@ -215,25 +227,44 @@ object Fmt {
     fun time(hour: Int, minute: Int, fa: Boolean = false): String = digits(String.format(formattingLocale, "%02d:%02d", hour, minute), fa)
 
     fun date(millis: Long, fa: Boolean = false, includeYear: Boolean = true): String {
-        val d = Dates.toLocalDate(millis)
-        return if (fa) {
-            val j = PersianCalendar.toJalali(d)
-            val label = "${j.day} ${faMonths()[j.month - 1]}" + if (includeYear) " ${j.year}" else ""
-            digits(label, true)
-        } else {
-            "${enMonths[d.monthValue - 1]} ${d.dayOfMonth}" + if (includeYear) ", ${d.year}" else ""
+        return try {
+            val d = Dates.toLocalDate(millis)
+            if (fa) {
+                val j = PersianCalendar.toJalali(d)
+                val monthIdx = (j.month - 1).coerceIn(0, 11)
+                val label = "${j.day} ${faMonths()[monthIdx]}" + if (includeYear) " ${j.year}" else ""
+                digits(label, true)
+            } else {
+                val monthIdx = (d.monthValue - 1).coerceIn(0, 11)
+                "${enMonths[monthIdx]} ${d.dayOfMonth}" + if (includeYear) ", ${d.year}" else ""
+            }
+        } catch (t: Throwable) {
+            // Absolute last-resort fallback: never let date formatting crash the UI.
+            Dates.toLocalDate(millis).toString()
         }
     }
 
     fun monthYear(millis: Long, fa: Boolean = false): String {
-        val d = Dates.toLocalDate(millis)
-        return if (fa) {
-            val j = PersianCalendar.toJalali(d)
-            digits("${faMonths()[j.month - 1]} ${j.year}", true)
-        } else "${enFullMonths[d.monthValue - 1]} ${d.year}"
+        return try {
+            val d = Dates.toLocalDate(millis)
+            if (fa) {
+                val j = PersianCalendar.toJalali(d)
+                val monthIdx = (j.month - 1).coerceIn(0, 11)
+                digits("${faMonths()[monthIdx]} ${j.year}", true)
+            } else {
+                val monthIdx = (d.monthValue - 1).coerceIn(0, 11)
+                "${enFullMonths[monthIdx]} ${d.year}"
+            }
+        } catch (t: Throwable) {
+            Dates.toLocalDate(millis).toString().substring(0, 7)
+        }
     }
 
-    fun weekdayShort(millis: Long, fa: Boolean = false): String = weekdayName(Dates.toLocalDate(millis).dayOfWeek, fa)
+    fun weekdayShort(millis: Long, fa: Boolean = false): String = try {
+        weekdayName(Dates.toLocalDate(millis).dayOfWeek, fa)
+    } catch (t: Throwable) {
+        ""
+    }
 
     fun duration(minutes: Int, fa: Boolean = false): String {
         val safeMinutes = minutes.coerceAtLeast(0)
