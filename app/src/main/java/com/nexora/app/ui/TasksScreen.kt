@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
@@ -39,8 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexora.app.core.Dates
@@ -57,10 +54,10 @@ import com.nexora.app.design.GlassCard
 import com.nexora.app.design.IconAction
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
-import com.nexora.app.design.Pill
+import com.nexora.app.design.PremiumHeroCard
+import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.design.SearchField
-import com.nexora.app.design.SegmentedControl
-import com.nexora.app.i18n.AppStrings
 import com.nexora.app.i18n.LocalStrings
 import kotlinx.coroutines.launch
 
@@ -82,68 +79,105 @@ fun TasksScreen(container: AppContainer, settings: AppSettings) {
     var deleting by remember { mutableStateOf<TaskEntity?>(null) }
 
     val now = Dates.now()
-    val filtered = tasks.filter { task ->
-        val matchesQuery = query.isBlank() ||
-            task.title.contains(query, true) || task.description.contains(query, true) ||
-            task.category.contains(query, true) || task.tags.contains(query, true)
-        val matchesFilter = when (filter) {
-            TaskFilter.TODAY -> task.dueAt != null && Dates.isToday(task.dueAt!!) && !task.completed
-            TaskFilter.UPCOMING -> !task.completed && task.dueAt != null && task.dueAt!! > Dates.endOfDay(now)
-            TaskFilter.ALL -> !task.completed
-            TaskFilter.OVERDUE -> !task.completed && task.dueAt != null && task.dueAt!! < now && !Dates.isToday(task.dueAt!!)
-            TaskFilter.COMPLETED -> task.completed
-        }
-        matchesQuery && matchesFilter
+    val todayStart = Dates.todayStart()
+
+    val todayTasks = remember(tasks, todayStart) {
+        tasks.filter { it.dueAt != null && Dates.isToday(it.dueAt!!) }
     }
-    val overdueAll = tasks.filter { !it.completed && it.dueAt != null && it.dueAt!! < now && !Dates.isToday(it.dueAt!!) }
-    val filterLabels = listOf(s.today, s.upcoming, s.all, s.overdue, s.completed)
+    val doneToday = remember(todayTasks) { todayTasks.count { it.completed } }
+    val overdueAll = remember(tasks, todayStart) {
+        tasks.filter { !it.completed && it.dueAt != null && it.dueAt!! < now && !Dates.isToday(it.dueAt!!) }
+    }
+    val openCount = remember(tasks) { tasks.count { !it.completed } }
+
+    val filtered = remember(tasks, filter, query, todayStart) {
+        tasks.filter { task ->
+            val matchesQuery = query.isBlank() ||
+                task.title.contains(query, true) || task.description.contains(query, true) ||
+                task.category.contains(query, true) || task.tags.contains(query, true)
+            val matchesFilter = when (filter) {
+                TaskFilter.TODAY -> task.dueAt != null && Dates.isToday(task.dueAt!!) && !task.completed
+                TaskFilter.UPCOMING -> !task.completed && task.dueAt != null && task.dueAt!! > Dates.endOfDay(now)
+                TaskFilter.ALL -> !task.completed
+                TaskFilter.OVERDUE -> !task.completed && task.dueAt != null && task.dueAt!! < now && !Dates.isToday(task.dueAt!!)
+                TaskFilter.COMPLETED -> task.completed
+            }
+            matchesQuery && matchesFilter
+        }
+    }
+    val filterLabels = remember(s) { listOf(s.today, s.upcoming, s.all, s.overdue, s.completed) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(s.tasks, "${tasks.count { !it.completed }} ${s.upcoming}") {
-            CircleIconButton(Icons.Outlined.Add, onClick = { editing = null; showEditor = true }, size = 40.dp, tint = c.primary)
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            SearchField(query, { query = it }, s.searchTasks)
-            Spacer(Modifier.height(10.dp))
-            ChoiceChips(filterLabels, filter.ordinal, { filter = TaskFilter.entries[it] })
-            if (overdueAll.isNotEmpty() && filter != TaskFilter.OVERDUE) {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.danger.copy(alpha = 0.12f))
-                        .clickable {
-                            scope.launch {
-                                container.tasks.rescheduleOverdueToToday()
-                            }
-                        }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "${overdueAll.size} ${s.overdue} · ${s.rescheduleOverdue}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = c.danger,
-                        modifier = Modifier.weight(1f)
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PageBottomPadding,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item(key = "title") {
+                PremiumPageTitle(s.tasks, "$openCount ${s.upcoming}") {
+                    CircleIconButton(
+                        Icons.Outlined.Add,
+                        onClick = { editing = null; showEditor = true },
+                        size = 44.dp,
+                        tint = c.primary
                     )
-                    Icon(Icons.Outlined.Check, contentDescription = null, tint = c.danger, modifier = Modifier.size(16.dp))
                 }
             }
-        }
-        Spacer(Modifier.height(8.dp))
-        if (filtered.isEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                EmptyCard(Icons.Outlined.TaskAlt, s.emptyTasks, s.emptyTasksDesc, s.addFirstTask) {
-                    editing = null; showEditor = true
+
+            item(key = "hero") {
+                PremiumHeroCard(
+                    eyebrow = s.dailyProgress,
+                    value = "$doneToday/${todayTasks.size}",
+                    supporting = if (todayTasks.isEmpty()) s.emptyTasksDesc
+                    else "$doneToday ${s.completedOfTotal} ${todayTasks.size}",
+                    icon = Icons.Outlined.TaskAlt,
+                    footer = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PremiumMetric(s.today, "${todayTasks.count { !it.completed }}", c.info, Modifier.weight(1f))
+                            PremiumMetric(s.overdue, "${overdueAll.size}", c.danger, Modifier.weight(1f))
+                            PremiumMetric(s.completed, "${tasks.count { it.completed }}", c.success, Modifier.weight(1f))
+                        }
+                    }
+                )
+            }
+
+            item(key = "search") {
+                Column {
+                    SearchField(query, { query = it }, s.searchTasks)
+                    Spacer(Modifier.height(10.dp))
+                    ChoiceChips(filterLabels, filter.ordinal, { filter = TaskFilter.entries[it] })
                 }
             }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PageBottomPadding,
-                verticalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
+
+            if (overdueAll.isNotEmpty() && filter != TaskFilter.OVERDUE) {
+                item(key = "overdue-banner") {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(c.danger.copy(alpha = 0.12f))
+                            .clickable { scope.launch { container.tasks.rescheduleOverdueToToday() } }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${overdueAll.size} ${s.overdue} · ${s.rescheduleOverdue}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.danger,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = c.danger, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+
+            if (filtered.isEmpty()) {
+                item(key = "empty") {
+                    EmptyCard(Icons.Outlined.TaskAlt, s.emptyTasks, s.emptyTasksDesc, s.addFirstTask) {
+                        editing = null; showEditor = true
+                    }
+                }
+            } else {
                 items(filtered, key = { it.id }) { task ->
                     TaskCard(
                         task = task,
@@ -367,4 +401,3 @@ fun TaskEditorSheet(
         )
     }
 }
-
