@@ -1,0 +1,3 @@
+[submodule "NEXORA/vendor/glisse"]
+	path = NEXORA/vendor/glisse
+	url = https://github.com/0kzh/glisse.git
