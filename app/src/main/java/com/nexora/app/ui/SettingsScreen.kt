@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.nexora.app.BuildConfig
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.ChoiceChips
+import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.ConfirmDialog
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.InfoBanner
@@ -47,6 +50,7 @@ import com.nexora.app.design.NexoraButton
 import com.nexora.app.design.NexoraDropdown
 import com.nexora.app.design.NexoraSwitchRow
 import com.nexora.app.design.NexoraTextField
+import com.nexora.app.design.PremiumHeroCard
 import com.nexora.app.design.SectionHeader
 import com.nexora.app.design.SegmentedControl
 import com.nexora.app.i18n.LocalStrings
@@ -100,15 +104,43 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(s.settings, s.appTagline, onBack = onBack)
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PageBottomPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { SectionHeader(s.language) }
-            item {
-                GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            item(key = "title") {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, onBack, size = 42.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            s.settings,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = c.textPrimary,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(s.appTagline, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 1)
+                    }
+                }
+            }
+
+            item(key = "hero") {
+                PremiumHeroCard(
+                    eyebrow = s.about,
+                    value = "NEXORA",
+                    supporting = "${s.version} ${BuildConfig.VERSION_NAME}",
+                    icon = Icons.Outlined.Tune
+                )
+            }
+
+            item(key = "h-language") { SectionHeader(s.language) }
+            item(key = "language") {
+                GlassCard(Modifier.fillMaxWidth()) {
                     SegmentedControl(
                         listOf(s.english, s.persianLanguage),
                         if (settings.persian) 1 else 0,
@@ -149,9 +181,9 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                 }
             }
 
-            item { SectionHeader(s.notifications) }
-            item {
-                GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            item(key = "h-notifications") { SectionHeader(s.notifications) }
+            item(key = "notifications") {
+                GlassCard(Modifier.fillMaxWidth()) {
                     NexoraSwitchRow(s.taskReminders, settings.notificationsTask, { scope.launch { container.settings.setNotifyTask(it) } })
                     NexoraSwitchRow(s.eventReminders, settings.notificationsEvent, { scope.launch { container.settings.setNotifyEvent(it) } })
                     NexoraSwitchRow(s.habitReminders, settings.notificationsHabit, { scope.launch { container.settings.setNotifyHabit(it) } })
@@ -198,9 +230,9 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                 }
             }
 
-            item { SectionHeader(s.aiConfiguration) }
-            item {
-                GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), glow = c.glow) {
+            item(key = "h-ai") { SectionHeader(s.aiConfiguration) }
+            item(key = "ai") {
+                GlassCard(Modifier.fillMaxWidth(), glow = c.glow) {
                     NexoraSwitchRow(s.aiEnable, settings.aiEnabled, { scope.launch { container.settings.setAiEnabled(it) } })
                     NexoraSwitchRow(s.aiUseCloud, settings.aiUseCloud, { scope.launch { container.settings.setAiUseCloud(it) } })
                     if (settings.aiUseCloud) {
@@ -236,9 +268,9 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                 }
             }
 
-            item { SectionHeader(s.dataManagement) }
-            item {
-                GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            item(key = "h-data") { SectionHeader(s.dataManagement) }
+            item(key = "data") {
+                GlassCard(Modifier.fillMaxWidth()) {
                     com.nexora.app.design.IconTextButton(
                         icon = Icons.Outlined.Backup,
                         text = s.exportBackup,
@@ -259,9 +291,9 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                 }
             }
 
-            item { SectionHeader(s.about) }
-            item {
-                GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            item(key = "h-about") { SectionHeader(s.about) }
+            item(key = "about") {
+                GlassCard(Modifier.fillMaxWidth()) {
                     Text(s.aboutDesc, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -272,7 +304,7 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                     Text(s.privacyDesc, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
                 }
             }
-            item { Spacer(Modifier.height(10.dp)) }
+            item(key = "end") { Spacer(Modifier.height(10.dp)) }
         }
     }
 
