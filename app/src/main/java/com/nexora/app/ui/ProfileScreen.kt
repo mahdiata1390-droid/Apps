@@ -35,6 +35,7 @@ import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraButton
+import com.nexora.app.design.NexoraSwitchRow
 import com.nexora.app.design.NexoraTextField
 import kotlinx.coroutines.launch
 
@@ -45,7 +46,7 @@ fun ProfileScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
     var name by remember(settings.profileName) { mutableStateOf(settings.profileName) }
     var bio by remember(settings.profileBio) { mutableStateOf(settings.profileBio) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(if (settings.persian) "پروفایل من" else "My profile", if (settings.persian) "اطلاعات شخصی شما" else "Your personal information", onBack)
+        PageHeader(if (settings.persian) "پروفایل من" else "My profile", if (settings.persian) "اطلاعات و ترجیحات شخصی شما" else "Your personal information and preferences", onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassCard(Modifier.fillMaxWidth(), glow = c.glow) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -60,6 +61,22 @@ fun ProfileScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                 NexoraTextField(bio, { bio = it }, if (settings.persian) "درباره من" else "About me", singleLine = false)
                 Spacer(Modifier.height(16.dp))
                 NexoraButton(if (settings.persian) "ذخیره پروفایل" else "Save profile", { scope.launch { container.settings.setProfile(name, bio); onBack() } }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+            }
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(if (settings.persian) "بازخورد برنامه" else "App feedback", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                Spacer(Modifier.height(8.dp))
+                NexoraSwitchRow(
+                    if (settings.persian) "لرزش بازخورد" else "Haptic feedback",
+                    settings.hapticsEnabled,
+                    { enabled -> scope.launch { container.settings.setHaptics(enabled) } },
+                    subtitle = if (settings.persian) "برای تب‌ها، عادت‌ها و تکمیل کارها" else "For tabs, habits and completed tasks"
+                )
+                NexoraSwitchRow(
+                    if (settings.persian) "صدای بازخورد" else "Sound feedback",
+                    settings.soundEnabled,
+                    { enabled -> scope.launch { container.settings.setSound(enabled) } },
+                    subtitle = if (settings.persian) "صدای کوتاه هنگام ثبت و تکمیل" else "Short tones for logging and completion"
+                )
             }
             Spacer(Modifier.height(28.dp))
         }
