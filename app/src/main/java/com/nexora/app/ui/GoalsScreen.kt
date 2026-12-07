@@ -58,6 +58,9 @@ import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraProgressBar
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
+import com.nexora.app.design.PremiumHeroCard
+import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.i18n.LocalStrings
 import kotlinx.coroutines.launch
 
@@ -76,49 +79,82 @@ fun GoalsScreen(container: AppContainer, settings: AppSettings, onOpenGoal: (Lon
     var showEditor by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<GoalEntity?>(null) }
 
-    val filtered = when (filter) {
-        1 -> goals.filter { !it.completed }
-        2 -> goals.filter { it.completed }
-        else -> goals
+    // Group milestones once per data change instead of filtering the full list for every row.
+    val milestonesByGoal = remember(milestones) { milestones.groupBy { it.goalId } }
+    val filtered = remember(goals, filter) {
+        when (filter) {
+            1 -> goals.filter { !it.completed }
+            2 -> goals.filter { it.completed }
+            else -> goals
+        }
     }
+    val activeCount = remember(goals) { goals.count { !it.completed } }
+    val doneCount = goals.size - activeCount
+    val milestoneDone = remember(milestones) { milestones.count { it.done } }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(s.goals, "${goals.count { !it.completed }} ${s.goalsActive}") {
-            CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 40.dp, tint = c.primary)
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            ChoiceChips(listOf(s.all, s.active, s.completed), filter, { filter = it })
-        }
-        Spacer(Modifier.height(10.dp))
-        if (filtered.isEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                EmptyCard(Icons.Outlined.Flag, s.emptyGoals, s.emptyGoalsDesc, s.addFirstGoal) {
-                    editing = null; showEditor = true
+    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PageBottomPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item(key = "title") {
+                PremiumPageTitle(
+                    title = s.goals,
+                    subtitle = "$activeCount ${s.goalsActive}",
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    CircleIconButton(Icons.Outlined.Add, { editing = null; showEditor = true }, size = 42.dp, tint = c.primary)
                 }
             }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PageBottomPadding,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            item(key = "hero") {
+                PremiumHeroCard(
+                    eyebrow = s.goals,
+                    value = "$doneCount/${goals.size}",
+                    supporting = "$activeCount ${s.goalsActive}",
+                    icon = Icons.Outlined.Flag,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PremiumMetric(s.active, activeCount.toString(), c.warning, Modifier.weight(1f))
+                        PremiumMetric(s.completed, doneCount.toString(), c.success, Modifier.weight(1f))
+                        PremiumMetric(s.milestones, "$milestoneDone/${milestones.size}", c.secondary, Modifier.weight(1f))
+                    }
+                }
+            }
+            item(key = "filters") {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    ChoiceChips(listOf(s.all, s.active, s.completed), filter, { filter = it })
+                }
+            }
+            if (filtered.isEmpty()) {
+                item(key = "empty") {
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        EmptyCard(Icons.Outlined.Flag, s.emptyGoals, s.emptyGoalsDesc, s.addFirstGoal) {
+                            editing = null; showEditor = true
+                        }
+                    }
+                }
+            } else {
                 items(filtered, key = { it.id }) { goal ->
-                    val goalMilestones = milestones.filter { it.goalId == goal.id }
-                    val progress = if (goalMilestones.isEmpty()) 0f else goalMilestones.count { it.done }.toFloat() / goalMilestones.size
+                    val goalMilestones = milestonesByGoal[goal.id].orEmpty()
+                    val goalDone = goalMilestones.count { it.done }
+                    val progress = if (goalMilestones.isEmpty()) 0f else goalDone.toFloat() / goalMilestones.size
+                    val accent = if (goal.completed) c.success else c.warning
                     GlassCard(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        glow = if (goal.completed) c.success else c.warning,
+                        glow = accent,
                         onClick = { onOpenGoal(goal.id) }
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background((if (goal.completed) c.success else c.warning).copy(alpha = 0.16f)),
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(accent.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Outlined.Flag, contentDescription = null, tint = if (goal.completed) c.success else c.warning, modifier = Modifier.size(19.dp))
+                                Icon(Icons.Outlined.Flag, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
@@ -135,15 +171,15 @@ fun GoalsScreen(container: AppContainer, settings: AppSettings, onOpenGoal: (Lon
                             }
                             Pill(
                                 if (goal.term == GoalTerm.LONG.name) s.longTerm else s.shortTerm,
-                                if (goal.completed) c.success else c.warning
+                                accent
                             )
                         }
                         Spacer(Modifier.height(10.dp))
-                        NexoraProgressBar(progress, color = if (goal.completed) c.success else c.warning)
+                        NexoraProgressBar(progress, color = accent)
                         Spacer(Modifier.height(6.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                "${goalMilestones.count { it.done }}/${goalMilestones.size} ${s.milestones}",
+                                "$goalDone/${goalMilestones.size} ${s.milestones}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = c.textMuted
                             )
