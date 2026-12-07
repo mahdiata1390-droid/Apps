@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -21,8 +22,8 @@ android {
         applicationId = "com.nexora.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.2.4"
+        versionCode = 11
+        versionName = "1.2.5"
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "fa")
     }
@@ -92,6 +93,33 @@ android {
     packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/LICENSE*") }
 }
 
+val downloadPremiumAssets by tasks.registering {
+    group = "nexora"
+    description = "Downloads premium bundled assets used by NEXORA: Vazirmatn fonts."
+    val fontDir = layout.projectDirectory.dir("src/main/res/font")
+    outputs.dir(fontDir)
+    doLast {
+        fontDir.asFile.mkdirs()
+        val commit = "6e553e33489a8f9dfaccc76860a2e3f3c1e66de7"
+        val weights = mapOf(
+            "vazirmatn_regular.ttf" to "Vazirmatn-Regular.ttf",
+            "vazirmatn_medium.ttf" to "Vazirmatn-Medium.ttf",
+            "vazirmatn_semibold.ttf" to "Vazirmatn-SemiBold.ttf",
+            "vazirmatn_bold.ttf" to "Vazirmatn-Bold.ttf",
+            "vazirmatn_extrabold.ttf" to "Vazirmatn-ExtraBold.ttf",
+        )
+        weights.forEach { (local, remote) ->
+            val out = fontDir.file(local).asFile
+            if (!out.exists() || out.length() < 100_000) {
+                val url = "https://raw.githubusercontent.com/rastikerdar/vazirmatn/$commit/fonts/ttf/$remote"
+                URI(url).toURL().openStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadPremiumAssets) }
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(composeBom)
@@ -113,6 +141,7 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
     // Installs the baseline profile on first launch even without Google Play
     // (needed for Myket / sideloaded installs), so Compose screens start and scroll smoothly.
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
