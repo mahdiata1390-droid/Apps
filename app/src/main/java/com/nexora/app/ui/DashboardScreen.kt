@@ -536,9 +536,10 @@ fun allModules(s: com.nexora.app.i18n.AppStrings): List<ModuleEntry> {
             ModuleEntry(s.journalNav, s.emptyJournalDesc, Icons.Outlined.MenuBook, c.secondary, Route.JOURNAL),
             ModuleEntry(s.projectsNav, s.noProjectsDesc, Icons.Outlined.FolderOpen, c.primary, Route.PROJECTS),
             ModuleEntry(s.learningNav, s.noLearningDesc, Icons.Outlined.MenuBook, c.info, Route.LEARNING),
-            ModuleEntry(s.life, s.lifeHint, Icons.Outlined.ShoppingCart, c.secondary, Route.LIFE),
-            ModuleEntry(s.analytics, s.analyticsSubtitle, Icons.Outlined.Analytics, c.info, Route.ANALYTICS),
-            ModuleEntry(s.settings, s.appTagline, Icons.Outlined.Settings, c.textMuted, Route.SETTINGS),
+            ModuleEntry(s.life, s.lifeHint, Icons.Outlined.ShoppingCart, c.warning, Route.LIFE),
+            ModuleEntry(s.analyticsNav, s.taskCompletionRate, Icons.Outlined.Analytics, c.glow, Route.ANALYTICS),
+            ModuleEntry(s.notifications, s.notificationsCenter, Icons.Outlined.Notifications, c.danger, Route.NOTIFICATIONS),
+            ModuleEntry(s.settings, s.aboutDesc, Icons.Outlined.Settings, c.textSecondary, Route.SETTINGS),
         )
     }
 }
