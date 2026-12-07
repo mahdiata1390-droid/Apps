@@ -12,40 +12,71 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
-/** Small premium feedback layer: short haptics + low-volume system tones, no heavy audio assets. */
+/**
+ * Small premium feedback layer: short haptics and low-volume system tones.
+ * No audio files are bundled, tones follow the phone's system volume and silent mode.
+ */
 class NexoraFeedback(context: Context) {
     private val app = context.applicationContext
-    private val tone = ToneGenerator(AudioManager.STREAM_SYSTEM, 24)
-
-    @Suppress("DEPRECATION")
-    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        app.getSystemService(VibratorManager::class.java)?.defaultVibrator
-    } else {
-        app.getSystemService(Vibrator::class.java)
-    }
-
-    fun selection() {
-        vibrate(16, VibrationEffect.DEFAULT_AMPLITUDE)
-        tone.startTone(ToneGenerator.TONE_PROP_ACK, 24)
-    }
-
-    fun success() {
-        vibrate(28, VibrationEffect.DEFAULT_AMPLITUDE)
-        tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 42)
+    private val tone: ToneGenerator? = try {
+        ToneGenerator(AudioManager.STREAM_SYSTEM, 24)
+    } catch (_: Throwable) {
+        null
     }
 
     @Suppress("DEPRECATION")
-    private fun vibrate(durationMs: Long, amplitude: Int) {
-        val v = vibrator ?: return
-        if (!v.hasVibrator()) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            v.vibrate(VibrationEffect.createOneShot(durationMs, amplitude))
+    private val vibrator: Vibrator? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            app.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
-            v.vibrate(durationMs)
+            app.getSystemService(Vibrator::class.java)
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** Very light tick for tab changes. Haptic only, no sound. */
+    fun tick() = vibrate(10)
+
+    /** Habit logged. */
+    fun selection() {
+        vibrate(16)
+        play(ToneGenerator.TONE_PROP_ACK, 24)
+    }
+
+    /** Task completed. */
+    fun success() {
+        vibrate(28)
+        play(ToneGenerator.TONE_PROP_BEEP2, 42)
+    }
+
+    private fun play(toneType: Int, durationMs: Int) {
+        try {
+            tone?.startTone(toneType, durationMs)
+        } catch (_: Throwable) {
         }
     }
 
-    fun release() = tone.release()
+    @Suppress("DEPRECATION")
+    private fun vibrate(durationMs: Long) {
+        try {
+            val v = vibrator ?: return
+            if (!v.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                v.vibrate(durationMs)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun release() {
+        try {
+            tone?.release()
+        } catch (_: Throwable) {
+        }
+    }
 }
 
 @Composable

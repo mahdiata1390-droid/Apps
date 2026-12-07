@@ -28,10 +28,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -45,9 +50,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
+import com.nexora.app.R
+import com.nexora.app.core.NexoraFeedback
+import com.nexora.app.core.rememberNexoraFeedback
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.LocalNexoraColors
-import com.nexora.app.design.NexoraBackground
+import com.nexora.app.design.PremiumNebulaBackground
 import com.nexora.app.design.floatingGlass
 import com.nexora.app.i18n.LocalStrings
 
@@ -59,8 +71,33 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
+    val feedback = rememberNexoraFeedback()
+    var burstKey by remember { mutableIntStateOf(0) }
+
+    // Completion feedback: a task becoming done gets a haptic, a soft tone and a Lottie burst;
+    // a new habit log gets a lighter haptic and tone. The first emission is skipped so opening
+    // the app never triggers it. Works for every screen that completes tasks or habits.
+    LaunchedEffect(container) {
+        var lastDone = -1
+        container.taskDao.observeMain().collect { list ->
+            val done = list.count { it.completed }
+            if (lastDone in 0 until done) {
+                feedback.success()
+                burstKey += 1
+            }
+            lastDone = done
+        }
+    }
+    LaunchedEffect(container) {
+        var lastLogs = -1
+        container.habitLogDao.observeAll().collect { list ->
+            if (lastLogs in 0 until list.size) feedback.selection()
+            lastLogs = list.size
+        }
+    }
+
     CompositionLocalProvider(LocalAppContainer provides container) {
-        NexoraBackground {
+        PremiumNebulaBackground(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
                 NavHost(navController = nav, startDestination = Route.DASHBOARD, modifier = Modifier.fillMaxSize()) {
                     composable(Route.DASHBOARD) { DashboardScreen(container, settings) { nav.navigate(it) } }
@@ -86,7 +123,10 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
                     composable(Route.PROFILE) { ProfileScreen(container, settings) { nav.popBackStack() } }
                     composable(Route.SEARCH) { SearchScreen(container, settings, onOpen = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
                 }
-                if (route != null && route in MainRoutes) NexoraBottomBar(route, nav, Modifier.align(Alignment.BottomCenter))
+                if (route != null && route in MainRoutes) NexoraBottomBar(route, nav, feedback, Modifier.align(Alignment.BottomCenter))
+                if (burstKey > 0) {
+                    key(burstKey) { CelebrationBurst(Modifier.align(Alignment.Center).size(240.dp)) }
+                }
             }
         }
     }
@@ -94,15 +134,23 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
 
 private fun NavHostController.goTab(route: String) { navigate(route) { popUpTo(Route.DASHBOARD) { saveState = true }; launchSingleTop = true; restoreState = true } }
 
+/** One-shot Lottie burst shown when a task is completed. Ends fully transparent and ignores touches. */
 @Composable
-private fun NexoraBottomBar(currentRoute: String, nav: NavHostController, modifier: Modifier = Modifier) {
+private fun CelebrationBurst(modifier: Modifier = Modifier) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_celebrate))
+    val progress by animateLottieCompositionAsState(composition, iterations = 1)
+    LottieAnimation(composition = composition, progress = { progress }, modifier = modifier)
+}
+
+@Composable
+private fun NexoraBottomBar(currentRoute: String, nav: NavHostController, feedback: NexoraFeedback, modifier: Modifier = Modifier) {
     val c = LocalNexoraColors.current; val s = LocalStrings.current
     val left = remember(s) { listOf(Tab(Route.DASHBOARD, Icons.Outlined.Home, s.dashboard), Tab(Route.CALENDAR, Icons.Outlined.CalendarMonth, s.calendar)) }
     val right = remember(s) { listOf(Tab(Route.TASKS, Icons.Outlined.TaskAlt, s.tasks), Tab(Route.MORE, Icons.Outlined.Apps, s.more)) }
     Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).floatingGlass(RoundedCornerShape(30.dp), c.primary, 18.dp).padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        left.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { nav.goTab(it.route) } }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { AiOrb(s.assistant) { nav.navigate(Route.ASSISTANT) { launchSingleTop = true } } }
-        right.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { nav.goTab(it.route) } }
+        left.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { feedback.tick(); nav.goTab(it.route) } }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { AiOrb(s.assistant, currentRoute) { feedback.tick(); nav.navigate(Route.ASSISTANT) { launchSingleTop = true } } }
+        right.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { feedback.tick(); nav.goTab(it.route) } }
     }
 }
 
@@ -114,8 +162,19 @@ private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () 
     }
 }
 
+/**
+ * Assistant orb. The Lottie ring plays once (about 3 seconds) each time the tab changes instead of
+ * looping forever, so the bar never forces continuous redraws while the lists scroll.
+ */
 @Composable
-private fun AiOrb(label: String, onClick: () -> Unit) {
+private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
-    Box(Modifier.size(54.dp).shadow(16.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary).clip(CircleShape).background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep))).border(2.dp, Color.White.copy(alpha = .72f), CircleShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() }, contentAlignment = Alignment.Center) { Icon(Icons.Outlined.AutoAwesome, label, tint = Color.White, modifier = Modifier.size(26.dp)) }
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_orb))
+    Box(Modifier.size(54.dp).shadow(16.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary).clip(CircleShape).background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep))).border(2.dp, Color.White.copy(alpha = .72f), CircleShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() }, contentAlignment = Alignment.Center) {
+        key(playKey) {
+            val progress by animateLottieCompositionAsState(composition, iterations = 1)
+            LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(54.dp).alpha(0.45f))
+        }
+        Icon(Icons.Outlined.AutoAwesome, label, tint = Color.White, modifier = Modifier.size(26.dp))
+    }
 }
