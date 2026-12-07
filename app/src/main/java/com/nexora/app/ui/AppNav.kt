@@ -71,7 +71,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val feedback = rememberNexoraFeedback()
+    val feedback = rememberNexoraFeedback(settings.hapticsEnabled, settings.soundEnabled)
     var burstKey by remember { mutableIntStateOf(0) }
 
     // Completion feedback: a task becoming done gets a haptic, a soft tone and a Lottie burst;
