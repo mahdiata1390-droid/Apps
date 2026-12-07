@@ -38,6 +38,8 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val profileName: String = "",
     val profileBio: String = "",
+    val hapticsEnabled: Boolean = true,
+    val soundEnabled: Boolean = true,
 ) {
     val persian: Boolean get() = language == "fa"
     val usePersianCalendar: Boolean get() = persianCalendar
@@ -72,6 +74,8 @@ class SettingsRepository(private val context: Context) {
         val onboarding = booleanPreferencesKey("onboarding_done")
         val profileName = stringPreferencesKey("profile_name")
         val profileBio = stringPreferencesKey("profile_bio")
+        val haptics = booleanPreferencesKey("feedback_haptics")
+        val sound = booleanPreferencesKey("feedback_sound")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -101,6 +105,8 @@ class SettingsRepository(private val context: Context) {
             onboardingDone = p[Keys.onboarding] ?: false,
             profileName = p[Keys.profileName] ?: "",
             profileBio = p[Keys.profileBio] ?: "",
+            hapticsEnabled = p[Keys.haptics] ?: true,
+            soundEnabled = p[Keys.sound] ?: true,
         )
     }
 
@@ -127,4 +133,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDashboardHidden(value: String) = context.dataStore.edit { it[Keys.dashboardHidden] = value }
     suspend fun setOnboardingDone(value: Boolean = true) = context.dataStore.edit { it[Keys.onboarding] = value }
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
+    suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
+    suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
 }
