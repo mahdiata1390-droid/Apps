@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -56,18 +57,18 @@ import com.nexora.app.core.Dates
 import com.nexora.app.core.Fmt
 import com.nexora.app.data.db.AiMessageEntity
 import com.nexora.app.data.prefs.AppSettings
-import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.InfoBanner
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
+import com.nexora.app.design.floatingGlass
 import com.nexora.app.i18n.LocalStrings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
-fun AssistantScreen(container: AppContainer, settings: AppSettings) {
+fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -> Unit) {
     val s = LocalStrings.current
     val c = LocalNexoraColors.current
     val scope = rememberCoroutineScope()
@@ -120,7 +121,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        PageHeader(s.aiTitle, s.aiSubtitle) {
+        PageHeader(s.aiTitle, s.aiSubtitle, onBack = onBack) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
@@ -159,7 +160,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            item {
+            item(key = "banner") {
                 InfoBanner(
                     icon = if (settings.aiUseCloud && settings.cloudAiConfigured) Icons.Outlined.Cloud else Icons.Outlined.Info,
                     text = if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudNote else s.aiModeLocalNote,
@@ -167,7 +168,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
                 )
             }
             if (messages.isEmpty()) {
-                item {
+                item(key = "welcome") {
                     GlassCard(Modifier.fillMaxWidth(), glow = c.primary) {
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(Icons.Outlined.Psychology, contentDescription = null, tint = c.glow, modifier = Modifier.size(22.dp))
@@ -176,11 +177,11 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
                         }
                     }
                 }
-                item {
+                item(key = "suggestions-title") {
                     Text(s.aiSuggestions, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                     Spacer(Modifier.height(4.dp))
                 }
-                item {
+                item(key = "suggestions") {
                     val prompts = listOf(
                         s.quickOrganizeDay, s.quickWeeklyPlan, s.quickOverdue, s.quickProductivity,
                         s.quickGoals, s.quickFinances, s.quickSummarize, s.quickNotes
@@ -226,7 +227,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
                 }
             }
             if (busy) {
-                item {
+                item(key = "busy") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
@@ -279,10 +280,10 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
                 }
             }
             if (errorText != null) {
-                item { InfoBanner(Icons.Outlined.Info, errorText!!, tint = c.danger) }
+                item(key = "error") { InfoBanner(Icons.Outlined.Info, errorText!!, tint = c.danger) }
             }
             if (cloudUsed) {
-                item {
+                item(key = "generated") {
                     Text(s.aiGenerated, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
                 }
             }
@@ -293,11 +294,14 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
                 InfoBanner(Icons.Outlined.Info, s.aiEnable + " — " + s.settings, tint = c.warning)
             }
         }
+        // Floating glass composer, iOS 26 style. Sits above the system navigation bar.
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(c.surface.copy(alpha = 0.9f))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .floatingGlass(RoundedCornerShape(26.dp), c.primary, 14.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.weight(1f)) {
@@ -314,7 +318,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings) {
             Box(
                 Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(if (input.isBlank() || busy) c.surfaceHigh else c.primary),
                 contentAlignment = Alignment.Center
             ) {
