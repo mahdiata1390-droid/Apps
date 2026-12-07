@@ -65,7 +65,11 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val currencies = listOf("USD", "EUR", "GBP", "IRR", "AED", "TRY", "JPY", "INR", "CAD", "AUD")
+    val currencies = listOf("IRT", "USD", "EUR", "GBP", "AED", "TRY", "JPY", "INR", "CAD", "AUD")
+    val currencyLabels = currencies.map { code ->
+        if (code == "IRT") (if (settings.persian) "تومان" else "Toman") else code
+    }
+    val selectedCurrency = if (settings.currency == "IRR") "IRT" else settings.currency
     var pendingImport by remember { mutableStateOf<String?>(null) }
     var confirmDeleteAll by remember { mutableStateOf(false) }
 
@@ -167,8 +171,8 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onBack: () ->
                     Spacer(Modifier.height(12.dp))
                     NexoraDropdown(
                         s.currencyLabel,
-                        currencies,
-                        currencies.indexOf(settings.currency).coerceAtLeast(0),
+                        currencyLabels,
+                        currencies.indexOf(selectedCurrency).coerceAtLeast(0),
                         { index -> scope.launch { container.settings.setCurrency(currencies[index]) } }
                     )
                     Spacer(Modifier.height(8.dp))
