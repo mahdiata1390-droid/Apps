@@ -11,12 +11,24 @@ import com.nexora.app.data.db.StudySessionEntity
 import com.nexora.app.data.db.TaskEntity
 import com.nexora.app.data.db.TransactionEntity
 
+/**
+ * A money entry the assistant understood from plain language. It is only a proposal:
+ * nothing is written until the user taps the action.
+ */
+data class TransactionDraft(
+    val income: Boolean,
+    val amount: Double,
+    val category: String,
+    val note: String = "",
+)
+
 data class AssistantAction(
     val id: String,
     val title: String,
     val description: String,
     val kind: String,
     val drafts: List<com.nexora.app.domain.TaskDraft> = emptyList(),
+    val transactions: List<TransactionDraft> = emptyList(),
 )
 
 data class AssistantReply(
@@ -42,4 +54,5 @@ data class AssistantSnapshot(
 object ActionKind {
     const val ADD_TASKS = "ADD_TASKS"
     const val RESCHEDULE_OVERDUE = "RESCHEDULE_OVERDUE"
+    const val ADD_TRANSACTION = "ADD_TRANSACTION"
 }
