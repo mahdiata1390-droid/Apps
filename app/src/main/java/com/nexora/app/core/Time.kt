@@ -199,15 +199,24 @@ object Fmt {
     }
 
     fun money(amount: Double, currency: String, fa: Boolean = false): String {
-        val symbol = when (currency.uppercase()) {
-            "USD" -> "$"; "EUR" -> "€"; "GBP" -> "£"; "IRR", "IRT" -> "﷼"; "AED" -> "د.إ"
-            "TRY" -> "₺"; "JPY", "CNY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; "INR" -> "₹"
-            else -> currency.uppercase()
-        }
+        val code = currency.uppercase()
         val safeAmount = amount.takeIf { it.isFinite() } ?: 0.0
-        val body = digits(groupDigits(String.format(formattingLocale, "%.2f", abs(safeAmount))), fa)
         val sign = if (safeAmount < 0) "-" else ""
-        return if (currency.uppercase() in listOf("IRR", "IRT")) "$sign$body $symbol" else "$sign$symbol$body"
+        // Iranian currency is displayed as Toman everywhere in the app. Both IRR (legacy)
+        // and IRT settings print the same label so users never see "﷼".
+        if (code == "IRR" || code == "IRT") {
+            // No decimals for Toman amounts, and no Western currency sign (would read as "﷼").
+            val whole = digits(groupDigits(abs(safeAmount).toLong().toString()), fa)
+            val label = if (fa) "تومان" else "Toman"
+            return "$sign$whole $label"
+        }
+        val symbol = when (code) {
+            "USD" -> "$"; "EUR" -> "€"; "GBP" -> "£"; "AED" -> "د.إ"
+            "TRY" -> "₺"; "JPY", "CNY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; "INR" -> "₹"
+            else -> code
+        }
+        val body = digits(groupDigits(String.format(formattingLocale, "%.2f", abs(safeAmount))), fa)
+        return "$sign$symbol$body"
     }
 
     fun time(millis: Long, fa: Boolean = false): String {
