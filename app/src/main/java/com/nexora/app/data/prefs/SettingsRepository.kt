@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nexora_settings")
 
+/** The two experience levels offered on first launch. */
+object UiMode {
+    const val SIMPLE = "simple"
+    const val ADVANCED = "advanced"
+}
+
 data class AppSettings(
     val language: String = "fa",
     val themeMode: String = "dark",
@@ -40,6 +46,7 @@ data class AppSettings(
     val profileBio: String = "",
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = true,
+    val uiMode: String = UiMode.ADVANCED,
 ) {
     val persian: Boolean get() = language == "fa"
     val usePersianCalendar: Boolean get() = persianCalendar
@@ -47,6 +54,9 @@ data class AppSettings(
     val dashboardOrderList: List<String> get() = dashboardOrder.split(",").filter { it.isNotBlank() }
     val dashboardHiddenSet: Set<String> get() = dashboardHidden.split(",").filter { it.isNotBlank() }.toSet()
     val currencyLabel: String get() = if (currency == "IRT") "تومان" else currency
+
+    /** True when the user picked the stripped-down experience on first launch. */
+    val simpleMode: Boolean get() = uiMode == UiMode.SIMPLE
 }
 
 class SettingsRepository(private val context: Context) {
@@ -76,6 +86,7 @@ class SettingsRepository(private val context: Context) {
         val profileBio = stringPreferencesKey("profile_bio")
         val haptics = booleanPreferencesKey("feedback_haptics")
         val sound = booleanPreferencesKey("feedback_sound")
+        val uiMode = stringPreferencesKey("ui_mode")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -107,6 +118,7 @@ class SettingsRepository(private val context: Context) {
             profileBio = p[Keys.profileBio] ?: "",
             hapticsEnabled = p[Keys.haptics] ?: true,
             soundEnabled = p[Keys.sound] ?: true,
+            uiMode = p[Keys.uiMode] ?: UiMode.ADVANCED,
         )
     }
 
@@ -135,4 +147,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
     suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
     suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
+
+    /** Persists the simple/advanced choice and marks onboarding as finished. */
+    suspend fun setUiMode(mode: String) = context.dataStore.edit { p ->
+        p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
+        p[Keys.onboarding] = true
+    }
 }
