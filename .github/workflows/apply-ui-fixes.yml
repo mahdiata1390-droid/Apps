@@ -1,0 +1,79 @@
+name: Apply targeted UI fixes
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.event.head_commit.message == 'chore: apply dashboard profile and toman settings fix'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Apply safe targeted replacements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings_path = Path('app/src/main/java/com/nexora/app/ui/SettingsScreen.kt')
+          text = settings_path.read_text()
+          old = 'val currencies = listOf("USD", "EUR", "GBP", "IRR", "AED", "TRY", "JPY", "INR", "CAD", "AUD")'
+          new = '''val currencies = listOf("IRT", "USD", "EUR", "GBP", "AED", "TRY", "JPY", "INR", "CAD", "AUD")
+    val currencyLabels = currencies.map { currency ->
+        when (currency) {
+            "IRT" -> if (settings.persian) "تومان" else "Toman"
+            else -> currency
+        }
+    }'''
+          if old not in text:
+              raise SystemExit('Settings currencies anchor not found')
+          text = text.replace(old, new, 1)
+          old = '''s.currencyLabel,
+                        currencies,
+                        currencies.indexOf(settings.currency).coerceAtLeast(0),
+                        { index -> scope.launch { container.settings.setCurrency(currencies[index]) } }'''
+          new = '''s.currencyLabel,
+                        currencyLabels,
+                        currencies.indexOf(settings.currency).coerceAtLeast(0),
+                        { index -> scope.launch { container.settings.setCurrency(currencies[index]) } }'''
+          if old not in text:
+              raise SystemExit('Settings dropdown anchor not found')
+          settings_path.write_text(text.replace(old, new, 1))
+
+          dashboard_path = Path('app/src/main/java/com/nexora/app/ui/DashboardScreen.kt')
+          text = dashboard_path.read_text()
+          old = '''val headerDate = remember(persian, todayStart) { "${Fmt.weekdayShort(now, persian)} · ${Fmt.date(now, persian)}" }'''
+          new = '''val headerDate = remember(persian, todayStart) { "${Fmt.weekdayShort(now, persian)} · ${Fmt.date(now, persian)}" }
+    val profileName = settings.profileName.trim()
+    val personalizedGreeting = if (profileName.isBlank()) greeting else "$greeting، $profileName"'''
+          if old not in text:
+              raise SystemExit('Dashboard greeting anchor not found')
+          text = text.replace(old, new, 1)
+          old = '.clickable { onNavigate(Route.SETTINGS) },'
+          new = '.clickable { onNavigate(Route.PROFILE) },'
+          if old not in text:
+              raise SystemExit('Dashboard avatar anchor not found')
+          text = text.replace(old, new, 1)
+          old = '''                            greeting,
+                            style = MaterialTheme.typography.titleLarge,'''
+          new = '''                            personalizedGreeting,
+                            style = MaterialTheme.typography.titleLarge,'''
+          if old not in text:
+              raise SystemExit('Dashboard greeting text anchor not found')
+          dashboard_path.write_text(text.replace(old, new, 1))
+          PY
+
+      - name: Commit fixes to main
+        run: |
+          git config user.name "NEXORA Automation"
+          git config user.email "actions@users.noreply.github.com"
+          git add app/src/main/java/com/nexora/app/ui/SettingsScreen.kt app/src/main/java/com/nexora/app/ui/DashboardScreen.kt
+          git commit -m "fix: connect dashboard profile and show Toman currency"
+          git push origin main
