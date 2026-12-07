@@ -99,6 +99,7 @@ object Route {
     const val ANALYTICS = "analytics"
     const val NOTIFICATIONS = "notifications"
     const val SETTINGS = "settings"
+    const val PROFILE = "profile"
     const val SEARCH = "search"
 
     fun goal(id: Long) = "goal/$id"
