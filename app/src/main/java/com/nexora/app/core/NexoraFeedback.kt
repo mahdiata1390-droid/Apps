@@ -9,15 +9,19 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
 /**
  * Small premium feedback layer: short haptics and low-volume system tones.
- * No audio files are bundled, tones follow the phone's system volume and silent mode.
+ * Both channels can be turned off from Settings. Tones follow system volume and silent mode.
  */
 class NexoraFeedback(context: Context) {
     private val app = context.applicationContext
+    @Volatile var hapticsEnabled: Boolean = true
+    @Volatile var soundEnabled: Boolean = true
+
     private val tone: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_SYSTEM, 24)
     } catch (_: Throwable) {
@@ -51,6 +55,7 @@ class NexoraFeedback(context: Context) {
     }
 
     private fun play(toneType: Int, durationMs: Int) {
+        if (!soundEnabled) return
         try {
             tone?.startTone(toneType, durationMs)
         } catch (_: Throwable) {
@@ -59,14 +64,11 @@ class NexoraFeedback(context: Context) {
 
     @Suppress("DEPRECATION")
     private fun vibrate(durationMs: Long) {
+        if (!hapticsEnabled) return
         try {
             val v = vibrator ?: return
             if (!v.hasVibrator()) return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                v.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                v.vibrate(durationMs)
-            }
+            v.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
         } catch (_: Throwable) {
         }
     }
@@ -80,9 +82,13 @@ class NexoraFeedback(context: Context) {
 }
 
 @Composable
-fun rememberNexoraFeedback(): NexoraFeedback {
+fun rememberNexoraFeedback(hapticsEnabled: Boolean = true, soundEnabled: Boolean = true): NexoraFeedback {
     val context = LocalContext.current
     val feedback = remember(context) { NexoraFeedback(context) }
+    SideEffect {
+        feedback.hapticsEnabled = hapticsEnabled
+        feedback.soundEnabled = soundEnabled
+    }
     DisposableEffect(feedback) { onDispose { feedback.release() } }
     return feedback
 }
