@@ -1,3 +1,30 @@
 *.log
 build.log
 app/build.log
+
+# Gradle
+.gradle/
+**/build/
+!app/build.gradle.kts
+!build.gradle.kts
+
+# Local configuration
+local.properties
+keystore.properties
+*.keystore
+*.jks
+release.keystore
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Kotlin / KSP
+.kotlin/
+
+# Generated reports
+app/build/reports/
