@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -39,6 +40,12 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
     val c = LocalNexoraColors.current
     val modules = allModules(s)
     val moduleRows = remember(modules) { modules.chunked(2) }
+    val profileName = settings.profileName.ifBlank {
+        if (settings.persian) "کاربر NEXORA" else "NEXORA user"
+    }
+    val profileSubtitle = settings.profileBio.ifBlank {
+        if (settings.persian) "پروفایل شخصی خود را تنظیم کنید" else "Set up your personal profile"
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
@@ -49,6 +56,38 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
             item(key = "title") {
                 PremiumPageTitle(s.appTagline, s.allModules) {
                     CircleIconButton(Icons.Outlined.Settings, onClick = { onNavigate(Route.SETTINGS) }, size = 44.dp)
+                }
+            }
+
+            item(key = "profile") {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    glow = c.glow,
+                    onClick = { onNavigate(Route.PROFILE) },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircleIconButton(
+                            icon = Icons.Outlined.Person,
+                            onClick = { onNavigate(Route.PROFILE) },
+                            size = 48.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                profileName,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = c.textPrimary,
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                profileSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.textMuted,
+                                maxLines = 2,
+                            )
+                        }
+                    }
                 }
             }
 
