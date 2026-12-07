@@ -21,8 +21,8 @@ android {
         applicationId = "com.nexora.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.2.3"
+        versionCode = 10
+        versionName = "1.2.4"
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "fa")
     }
@@ -51,6 +51,17 @@ android {
             // Otherwise leave the release build unsigned on purpose: a store-bound
             // release must never silently fall back to the Android debug key.
             signingConfig = if (hasKeystore) signingConfigs.getByName("release") else null
+        }
+        // "fast" = same code and same visual effects as release (not debuggable, ART uses the
+        // baseline profile), but signed with the debug key so it installs without a keystore.
+        // For on-phone testing only. NEVER publish it: the store build is `release`.
+        create("staging") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".fast"
+            versionNameSuffix = "-fast"
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -102,6 +113,9 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Installs the baseline profile on first launch even without Google Play
+    // (needed for Myket / sideloaded installs), so Compose screens start and scroll smoothly.
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")

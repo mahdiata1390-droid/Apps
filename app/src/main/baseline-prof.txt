@@ -1,0 +1,18 @@
+# Baseline profile (hand-written, rule based): tells ART to pre-compile the hot paths of
+# Compose, navigation, Room and NEXORA itself at install time, so first frames and
+# scrolling are smooth. It does not remove or change any visual effect.
+HSPLandroidx/compose/**;->**(**)**
+HSPLandroidx/activity/**;->**(**)**
+HSPLandroidx/lifecycle/**;->**(**)**
+HSPLandroidx/navigation/**;->**(**)**
+HSPLandroidx/room/**;->**(**)**
+HSPLandroidx/datastore/**;->**(**)**
+HSPLandroidx/core/**;->**(**)**
+HSPLcom/nexora/app/**;->**(**)**
+Landroidx/compose/**;
+Landroidx/activity/**;
+Landroidx/lifecycle/**;
+Landroidx/navigation/**;
+Landroidx/room/**;
+Landroidx/datastore/**;
+Lcom/nexora/app/**;

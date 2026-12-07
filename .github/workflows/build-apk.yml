@@ -56,6 +56,7 @@ jobs:
           fi
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           echo "Found APK: $APK"
+          ls -l "$APK"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -63,6 +64,25 @@ jobs:
           name: Apps-debug-apk
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
+
+      # Smooth build for real-phone testing: not debuggable, baseline profile applied.
+      # Separate step with continue-on-error so a problem here never blocks the debug APK.
+      - name: Build fast (non-debuggable) APK
+        id: fast
+        continue-on-error: true
+        run: |
+          ./gradlew assembleStaging --stacktrace --no-daemon --no-configuration-cache
+          APK=$(find app/build/outputs/apk/staging -name '*.apk' -print -quit)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          ls -l "$APK"
+
+      - name: Upload fast APK
+        if: steps.fast.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apps-fast-apk
+          path: ${{ steps.fast.outputs.path }}
+          if-no-files-found: warn
 
       - name: Unit tests
         continue-on-error: true
