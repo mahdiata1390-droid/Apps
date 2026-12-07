@@ -8,8 +8,9 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
+val hasKeystore = keystorePropertiesFile.exists()
 val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
+    if (hasKeystore) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
 android {
@@ -27,7 +28,7 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (hasKeystore) {
             create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
@@ -46,7 +47,28 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // Sign with the real upload key when keystore.properties is present.
+            // Otherwise leave the release build unsigned on purpose: a store-bound
+            // release must never silently fall back to the Android debug key.
+            signingConfig = if (hasKeystore) signingConfigs.getByName("release") else null
+        }
+    }
+
+    // Guard: if someone runs a release build without a keystore, stop with a clear
+    // message instead of shipping an unsigned or debug-signed artifact.
+    gradle.taskGraph.whenReady {
+        val buildingRelease = allTasks.any { t ->
+            t.project == project && t.name.contains("Release") &&
+                (t.name.startsWith("assemble") || t.name.startsWith("bundle") ||
+                    t.name.startsWith("package"))
+        }
+        if (buildingRelease && !hasKeystore) {
+            throw GradleException(
+                "Release build requires keystore.properties in the project root " +
+                    "(storeFile, storePassword, keyAlias, keyPassword). " +
+                    "Refusing to sign a release with the debug key. " +
+                    "See README.md > Signed release for Myket."
+            )
         }
     }
 
