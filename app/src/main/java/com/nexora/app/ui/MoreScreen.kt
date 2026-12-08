@@ -35,24 +35,25 @@ import com.nexora.app.design.PremiumNavCard
 import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.i18n.LocalStrings
 
+private val SimpleRoutes = setOf(Route.FITNESS, Route.HABITS, Route.FINANCE, Route.NOTES, Route.JOURNAL)
+
 @Composable
 fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
     val s = LocalStrings.current
     val c = LocalNexoraColors.current
     val base = allModules(s)
-    val fitness = remember(settings.persian) {
-        ModuleItem(
-            Route.FITNESS,
-            Icons.Outlined.DirectionsRun,
-            if (settings.persian) "ورزش" else "Fitness",
-            if (settings.persian) "برنامه و سابقه تمرین" else "Plans and workout log",
-            c.info,
+    val fitness = remember(settings.persian, c) {
+        ModuleEntry(
+            title = if (settings.persian) "ورزش" else "Fitness",
+            subtitle = if (settings.persian) "برنامه و سابقه تمرین" else "Plans and workout log",
+            icon = Icons.Outlined.DirectionsRun,
+            tint = c.info,
+            route = Route.FITNESS,
         )
     }
-    val all = remember(base, fitness) { listOf(fitness) + base }
-    val modules = remember(all, settings.simpleMode) {
-        if (!settings.simpleMode) all
-        else all.filter { it.route in setOf(Route.FITNESS, Route.HABITS, Route.FINANCE, Route.NOTES, Route.JOURNAL) }
+    val modules = remember(base, fitness, settings.simpleMode) {
+        val all = listOf(fitness) + base.filter { it.route != Route.ASSISTANT }
+        if (settings.simpleMode) all.filter { it.route in SimpleRoutes } else all
     }
     val moduleRows = remember(modules) { modules.chunked(2) }
     val profileName = settings.profileName.ifBlank { if (settings.persian) "کاربر NEXORA" else "NEXORA user" }
@@ -69,7 +70,7 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
             item(key = "profile") {
                 GlassCard(modifier = Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.PROFILE) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircleIconButton(Icons.Outlined.Person, { onNavigate(Route.PROFILE) }, size = 48.dp)
+                        CircleIconButton(Icons.Outlined.Person, onClick = { onNavigate(Route.PROFILE) }, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(profileName, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1)
@@ -89,7 +90,13 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
                 }
             }
             item(key = "assistant") {
-                PremiumHeroCard(eyebrow = s.aiTitle, value = "NEXORA AI", supporting = if (settings.simpleMode && settings.persian) "حرف بزنید؛ من کار را انجام می‌دهم" else if (settings.simpleMode) "Ask plainly; I will help" else s.aiSubtitle, icon = Icons.Outlined.AutoAwesome, onClick = { onNavigate(Route.ASSISTANT) })
+                PremiumHeroCard(
+                    eyebrow = s.aiTitle,
+                    value = "NEXORA AI",
+                    supporting = if (settings.simpleMode && settings.persian) "حرف بزنید؛ من کار را انجام می‌دهم" else if (settings.simpleMode) "Ask plainly; I will help" else s.aiSubtitle,
+                    icon = Icons.Outlined.AutoAwesome,
+                    onClick = { onNavigate(Route.ASSISTANT) },
+                )
             }
             items(moduleRows, key = { row -> row.joinToString("|") { it.route } }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
