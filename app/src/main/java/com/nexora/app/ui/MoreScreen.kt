@@ -38,91 +38,49 @@ import com.nexora.app.i18n.LocalStrings
 fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
     val s = LocalStrings.current
     val c = LocalNexoraColors.current
-    val modules = allModules(s)
+    val all = allModules(s)
+    val modules = remember(all, settings.simpleMode) {
+        if (!settings.simpleMode) all
+        else all.filter { it.route in setOf(Route.HABITS, Route.FINANCE, Route.NOTES, Route.JOURNAL) }
+    }
     val moduleRows = remember(modules) { modules.chunked(2) }
-    val profileName = settings.profileName.ifBlank {
-        if (settings.persian) "کاربر NEXORA" else "NEXORA user"
-    }
-    val profileSubtitle = settings.profileBio.ifBlank {
-        if (settings.persian) "پروفایل شخصی خود را تنظیم کنید" else "Set up your personal profile"
-    }
+    val profileName = settings.profileName.ifBlank { if (settings.persian) "کاربر NEXORA" else "NEXORA user" }
+    val profileSubtitle = settings.profileBio.ifBlank { if (settings.persian) "پروفایل شخصی خود را تنظیم کنید" else "Set up your personal profile" }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PageBottomPadding,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PageBottomPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "title") {
-                PremiumPageTitle(s.appTagline, s.allModules) {
-                    CircleIconButton(Icons.Outlined.Settings, onClick = { onNavigate(Route.SETTINGS) }, size = 44.dp)
-                }
+                PremiumPageTitle(
+                    if (settings.simpleMode && settings.persian) "ابزارهای اصلی" else if (settings.simpleMode) "Essentials" else s.appTagline,
+                    if (settings.simpleMode && settings.persian) "ساده و سریع" else if (settings.simpleMode) "Simple and quick" else s.allModules,
+                ) { CircleIconButton(Icons.Outlined.Settings, onClick = { onNavigate(Route.SETTINGS) }, size = 44.dp) }
             }
-
             item(key = "profile") {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    glow = c.glow,
-                    onClick = { onNavigate(Route.PROFILE) },
-                ) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.PROFILE) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircleIconButton(
-                            icon = Icons.Outlined.Person,
-                            onClick = { onNavigate(Route.PROFILE) },
-                            size = 48.dp,
-                        )
+                        CircleIconButton(Icons.Outlined.Person, { onNavigate(Route.PROFILE) }, size = 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                profileName,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = c.textPrimary,
-                                maxLines = 1,
-                            )
+                            Text(profileName, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1)
                             Spacer(Modifier.height(2.dp))
-                            Text(
-                                profileSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.textMuted,
-                                maxLines = 2,
-                            )
+                            Text(profileSubtitle, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 2)
                         }
                     }
                 }
             }
-
             item(key = "search") {
                 GlassCard(Modifier.fillMaxWidth(), onClick = { onNavigate(Route.SEARCH) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Search, contentDescription = null, tint = c.textMuted, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(s.searchEverything, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
+                        Icon(Icons.Outlined.Search, null, tint = c.textMuted, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text(s.searchEverything, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                     }
                 }
             }
-
             item(key = "assistant") {
-                PremiumHeroCard(
-                    eyebrow = s.aiTitle,
-                    value = "NEXORA AI",
-                    supporting = s.aiSubtitle,
-                    icon = Icons.Outlined.AutoAwesome,
-                    onClick = { onNavigate(Route.ASSISTANT) }
-                )
+                PremiumHeroCard(eyebrow = s.aiTitle, value = "NEXORA AI", supporting = if (settings.simpleMode && settings.persian) "حرف بزنید؛ من کار را انجام می‌دهم" else if (settings.simpleMode) "Ask plainly; I will help" else s.aiSubtitle, icon = Icons.Outlined.AutoAwesome, onClick = { onNavigate(Route.ASSISTANT) })
             }
-
             items(moduleRows, key = { row -> row.joinToString("|") { it.route } }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { module ->
-                        PremiumNavCard(
-                            icon = module.icon,
-                            title = module.title,
-                            subtitle = module.subtitle,
-                            tint = module.tint,
-                            onClick = { onNavigate(module.route) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    row.forEach { module -> PremiumNavCard(module.icon, module.title, module.subtitle, module.tint, { onNavigate(module.route) }, Modifier.weight(1f)) }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
