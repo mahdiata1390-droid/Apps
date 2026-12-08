@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -38,10 +39,20 @@ import com.nexora.app.i18n.LocalStrings
 fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
     val s = LocalStrings.current
     val c = LocalNexoraColors.current
-    val all = allModules(s)
+    val base = allModules(s)
+    val fitness = remember(settings.persian) {
+        ModuleItem(
+            Route.FITNESS,
+            Icons.Outlined.DirectionsRun,
+            if (settings.persian) "ورزش" else "Fitness",
+            if (settings.persian) "برنامه و سابقه تمرین" else "Plans and workout log",
+            c.info,
+        )
+    }
+    val all = remember(base, fitness) { listOf(fitness) + base }
     val modules = remember(all, settings.simpleMode) {
         if (!settings.simpleMode) all
-        else all.filter { it.route in setOf(Route.HABITS, Route.FINANCE, Route.NOTES, Route.JOURNAL) }
+        else all.filter { it.route in setOf(Route.FITNESS, Route.HABITS, Route.FINANCE, Route.NOTES, Route.JOURNAL) }
     }
     val moduleRows = remember(modules) { modules.chunked(2) }
     val profileName = settings.profileName.ifBlank { if (settings.persian) "کاربر NEXORA" else "NEXORA user" }
@@ -71,7 +82,9 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
             item(key = "search") {
                 GlassCard(Modifier.fillMaxWidth(), onClick = { onNavigate(Route.SEARCH) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Search, null, tint = c.textMuted, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Text(s.searchEverything, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
+                        Icon(Icons.Outlined.Search, null, tint = c.textMuted, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(s.searchEverything, style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                     }
                 }
             }
