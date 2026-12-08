@@ -68,23 +68,24 @@ private val MainRoutes = setOf(Route.DASHBOARD, Route.TASKS, Route.CALENDAR, Rou
 
 @Composable
 fun NexoraRoot(container: AppContainer, settings: AppSettings) {
+    if (!settings.onboardingDone || settings.shouldShowTutorial) {
+        CompositionLocalProvider(LocalAppContainer provides container) {
+            OnboardingScreen(container, settings)
+        }
+        return
+    }
+
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val feedback = rememberNexoraFeedback(settings.hapticsEnabled, settings.soundEnabled)
     var burstKey by remember { mutableIntStateOf(0) }
 
-    // Completion feedback: a task becoming done gets a haptic, a soft tone and a Lottie burst;
-    // a new habit log gets a lighter haptic and tone. The first emission is skipped so opening
-    // the app never triggers it. Works for every screen that completes tasks or habits.
     LaunchedEffect(container) {
         var lastDone = -1
         container.taskDao.observeMain().collect { list ->
             val done = list.count { it.completed }
-            if (lastDone in 0 until done) {
-                feedback.success()
-                burstKey += 1
-            }
+            if (lastDone in 0 until done) { feedback.success(); burstKey += 1 }
             lastDone = done
         }
     }
@@ -124,9 +125,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
                     composable(Route.SEARCH) { SearchScreen(container, settings, onOpen = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
                 }
                 if (route != null && route in MainRoutes) NexoraBottomBar(route, nav, feedback, Modifier.align(Alignment.BottomCenter))
-                if (burstKey > 0) {
-                    key(burstKey) { CelebrationBurst(Modifier.align(Alignment.Center).size(240.dp)) }
-                }
+                if (burstKey > 0) key(burstKey) { CelebrationBurst(Modifier.align(Alignment.Center).size(240.dp)) }
             }
         }
     }
@@ -134,7 +133,6 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
 
 private fun NavHostController.goTab(route: String) { navigate(route) { popUpTo(Route.DASHBOARD) { saveState = true }; launchSingleTop = true; restoreState = true } }
 
-/** One-shot Lottie burst shown when a task is completed. Ends fully transparent and ignores touches. */
 @Composable
 private fun CelebrationBurst(modifier: Modifier = Modifier) {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_celebrate))
@@ -162,19 +160,12 @@ private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () 
     }
 }
 
-/**
- * Assistant orb. The Lottie ring plays once (about 3 seconds) each time the tab changes instead of
- * looping forever, so the bar never forces continuous redraws while the lists scroll.
- */
 @Composable
 private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_orb))
     Box(Modifier.size(54.dp).shadow(16.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary).clip(CircleShape).background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep))).border(2.dp, Color.White.copy(alpha = .72f), CircleShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() }, contentAlignment = Alignment.Center) {
-        key(playKey) {
-            val progress by animateLottieCompositionAsState(composition, iterations = 1)
-            LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(54.dp).alpha(0.45f))
-        }
+        key(playKey) { val progress by animateLottieCompositionAsState(composition, iterations = 1); LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(54.dp).alpha(0.45f)) }
         Icon(Icons.Outlined.AutoAwesome, label, tint = Color.White, modifier = Modifier.size(26.dp))
     }
 }
