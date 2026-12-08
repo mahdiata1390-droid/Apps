@@ -59,12 +59,19 @@ import com.nexora.app.core.NexoraFeedback
 import com.nexora.app.core.rememberNexoraFeedback
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.LocalNexoraColors
+import com.nexora.app.design.LocalPageBack
 import com.nexora.app.design.PremiumNebulaBackground
 import com.nexora.app.design.floatingGlass
 import com.nexora.app.i18n.LocalStrings
 
 private data class Tab(val route: String, val icon: ImageVector, val label: String)
 private val MainRoutes = setOf(Route.DASHBOARD, Route.TASKS, Route.CALENDAR, Route.MORE)
+
+/** Gives the shared page headers of an inner screen a working back button. */
+@Composable
+private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalPageBack provides onBack) { content() }
+}
 
 @Composable
 fun NexoraRoot(container: AppContainer, settings: AppSettings) {
@@ -80,6 +87,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     val route = entry?.destination?.route
     val feedback = rememberNexoraFeedback(settings.hapticsEnabled, settings.soundEnabled)
     var burstKey by remember { mutableIntStateOf(0) }
+    val goBack: () -> Unit = remember(nav) { { nav.popBackStack(); Unit } }
 
     LaunchedEffect(container) {
         var lastDone = -1
@@ -106,20 +114,20 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
                     composable(Route.MORE) { MoreScreen(settings) { nav.navigate(it) } }
                     composable(Route.CALENDAR) { CalendarScreen(container, settings) }
                     composable(Route.ASSISTANT) { AssistantScreen(container, settings) { nav.popBackStack() } }
-                    composable(Route.GOALS) { GoalsScreen(container, settings) { id -> nav.navigate(Route.goal(id)) } }
+                    composable(Route.GOALS) { WithBack(goBack) { GoalsScreen(container, settings) { id -> nav.navigate(Route.goal(id)) } } }
                     composable(Route.GOAL_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> GoalDetailScreen(container, settings, b.arguments?.getLong("id") ?: 0L) { nav.popBackStack() } }
-                    composable(Route.HABITS) { HabitsScreen(container, settings) }
-                    composable(Route.FINANCE) { FinanceScreen(container, settings) }
+                    composable(Route.HABITS) { WithBack(goBack) { HabitsScreen(container, settings) } }
+                    composable(Route.FINANCE) { WithBack(goBack) { FinanceScreen(container, settings) } }
                     composable(Route.FITNESS) { FitnessScreen(container, settings) { nav.popBackStack() } }
-                    composable(Route.NOTES) { NotesScreen(container, settings) { id -> nav.navigate(Route.note(id)) } }
+                    composable(Route.NOTES) { WithBack(goBack) { NotesScreen(container, settings) { id -> nav.navigate(Route.note(id)) } } }
                     composable(Route.NOTE_EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> NoteEditorScreen(container, settings, b.arguments?.getLong("id") ?: -1L, false) { nav.popBackStack() } }
-                    composable(Route.JOURNAL) { JournalScreen(container, settings) { id -> nav.navigate(Route.journal(id)) } }
+                    composable(Route.JOURNAL) { WithBack(goBack) { JournalScreen(container, settings) { id -> nav.navigate(Route.journal(id)) } } }
                     composable(Route.JOURNAL_EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> NoteEditorScreen(container, settings, b.arguments?.getLong("id") ?: -1L, true) { nav.popBackStack() } }
-                    composable(Route.PROJECTS) { ProjectsScreen(container, settings) { id -> nav.navigate(Route.project(id)) } }
+                    composable(Route.PROJECTS) { WithBack(goBack) { ProjectsScreen(container, settings) { id -> nav.navigate(Route.project(id)) } } }
                     composable(Route.PROJECT_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> ProjectDetailScreen(container, settings, b.arguments?.getLong("id") ?: 0L) { nav.popBackStack() } }
-                    composable(Route.LEARNING) { LearningScreen(container, settings) }
-                    composable(Route.LIFE) { LifeScreen(container, settings) }
-                    composable(Route.ANALYTICS) { AnalyticsScreen(container, settings) }
+                    composable(Route.LEARNING) { WithBack(goBack) { LearningScreen(container, settings) } }
+                    composable(Route.LIFE) { WithBack(goBack) { LifeScreen(container, settings) } }
+                    composable(Route.ANALYTICS) { WithBack(goBack) { AnalyticsScreen(container, settings) } }
                     composable(Route.NOTIFICATIONS) { NotificationsScreen(container, settings) { nav.popBackStack() } }
                     composable(Route.SETTINGS) { SettingsScreen(container, settings) { nav.popBackStack() } }
                     composable(Route.PROFILE) { ProfileScreen(container, settings) { nav.popBackStack() } }

@@ -56,6 +56,7 @@ import com.nexora.app.design.GhostButton
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.IconAction
 import com.nexora.app.design.LocalNexoraColors
+import com.nexora.app.design.LocalPageBack
 import com.nexora.app.design.NexoraButton
 import com.nexora.app.design.Pill
 import com.nexora.app.design.SheetHandle
@@ -76,14 +77,16 @@ fun PageHeader(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = LocalNexoraColors.current
+    // Inner screens that do not pass onBack inherit the one AppNav provides for their destination.
+    val effectiveBack = onBack ?: LocalPageBack.current
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (onBack != null) {
-            CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, onBack, size = 42.dp)
+        if (effectiveBack != null) {
+            CircleIconButton(Icons.AutoMirrored.Filled.ArrowBack, effectiveBack, size = 42.dp)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
