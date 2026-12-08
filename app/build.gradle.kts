@@ -1,5 +1,6 @@
 import java.net.URI
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -51,7 +52,10 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
-    packaging { resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/LICENSE*") }
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/LICENSE*")
+        jniLibs.useLegacyPackaging = true
+    }
 }
 
 val downloadPremiumAssets by tasks.registering {
@@ -66,7 +70,33 @@ val downloadPremiumAssets by tasks.registering {
         }
     }
 }
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadPremiumAssets) }
+
+val downloadPersianVoiceModel by tasks.registering {
+    group = "nexora"; description = "Bundles the Apache-2.0 Vosk Persian mobile speech model."
+    val assetDir = layout.projectDirectory.dir("src/main/assets/model-fa")
+    outputs.dir(assetDir)
+    doLast {
+        val target = assetDir.asFile
+        val marker = target.resolve("conf/model.conf")
+        if (marker.exists() && target.walkTopDown().filter { it.isFile }.sumOf { it.length() } > 45_000_000L) return@doLast
+        target.deleteRecursively(); target.mkdirs()
+        val archive = temporaryDir.resolve("vosk-model-small-fa-0.42.zip")
+        URI("https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip").toURL().openStream().use { input -> archive.outputStream().buffered().use { input.copyTo(it) } }
+        ZipFile(archive).use { zip ->
+            val prefix = "vosk-model-small-fa-0.42/"
+            zip.entries().asSequence().forEach { entry ->
+                if (!entry.name.startsWith(prefix)) return@forEach
+                val relative = entry.name.removePrefix(prefix)
+                if (relative.isBlank()) return@forEach
+                val out = target.resolve(relative)
+                if (entry.isDirectory) out.mkdirs() else { out.parentFile.mkdirs(); zip.getInputStream(entry).use { source -> out.outputStream().buffered().use { source.copyTo(it) } } }
+            }
+        }
+        check(marker.exists()) { "Persian Vosk model download was incomplete" }
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadPremiumAssets, downloadPersianVoiceModel) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
@@ -91,6 +121,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.airbnb.android:lottie-compose:6.7.1")
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+    implementation("com.alphacephei:vosk-android:0.3.75")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
