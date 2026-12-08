@@ -7,7 +7,6 @@ import com.nexora.app.domain.Analytics
 import com.nexora.app.domain.TaskDraft
 import java.time.LocalTime
 
-/** On-device assistant. It only uses stored app data and proposes writes for confirmation. */
 class LocalAssistant(
     private val snapshot: AssistantSnapshot,
     private val persian: Boolean,
@@ -28,44 +27,31 @@ class LocalAssistant(
             val type = if (draft.income) t("income", "درآمد") else t("expense", "هزینه")
             val currency = snapshot.transactions.lastOrNull()?.currency ?: "IRT"
             return AssistantReply(
-                text = t(
-                    "I understood ${Fmt.money(draft.amount, currency, false)} as $type in ${draft.category}. Review and confirm below.",
-                    "${Fmt.money(draft.amount, currency, true)} را به‌عنوان $type در دسته «${draft.category}» فهمیدم. پایین بررسی و تأیید کنید."
-                ),
-                actions = listOf(
-                    AssistantAction(
-                        id = "transaction-${System.currentTimeMillis()}",
-                        title = t("Save $type", "ثبت $type"),
-                        description = "${Fmt.money(draft.amount, currency, persian)} · ${draft.category}",
-                        kind = ActionKind.ADD_TRANSACTION,
-                        transactions = listOf(draft),
-                    )
-                )
+                t("I understood ${Fmt.money(draft.amount, currency, false)} as $type. Review and confirm below.", "${Fmt.money(draft.amount, currency, true)} را به‌عنوان $type فهمیدم. پایین بررسی و تأیید کنید."),
+                listOf(AssistantAction("transaction-${System.currentTimeMillis()}", t("Save $type", "ثبت $type"), "${Fmt.money(draft.amount, currency, persian)} · ${draft.category}", ActionKind.ADD_TRANSACTION, transactions = listOf(draft)))
             )
         }
         SmallTalk.reply(prompt, persian, simpleMode, profileName)?.let { return AssistantReply(it) }
-
         val p = prompt.lowercase()
         return when {
             has(p, "organizeday", "organize my day", "plan my day", "روزم", "برنامه امروز", "منظم") -> organizeDay()
-            has(p, "weeklyplan", "weekly plan", "week plan", "برنامه هفتگی", "هفته") && has(p, "plan", "برنامه", "بساز") -> weeklyPlan()
+            has(p, "weeklyplan", "weekly plan", "week plan", "برنامه هفتگی") -> weeklyPlan()
             has(p, "overdue", "عقب", "گذشته از مهلت") -> overdue()
-            has(p, "productiv", "بهره‌وری", "productivity") -> productivity()
+            has(p, "productiv", "بهره‌وری") -> productivity()
             has(p, "goal", "هدف", "اهداف") -> goals()
             has(p, "financ", "money", "spend", "budget", "مالی", "هزینه", "بودجه") -> finances()
             has(p, "conflict", "overlap", "تداخل", "هم‌زمان") -> conflicts()
-            has(p, "summar", "week in review", "خلاصه", "مرور هفته") && has(p, "note", "یادداشت", "journal") -> notesSummary()
-            has(p, "summar", "خلاصه", "هفته", "week") -> weekSummary()
             has(p, "note", "یادداشت", "journal", "دفتر") -> notesSummary()
+            has(p, "summar", "خلاصه", "هفته", "week") -> weekSummary()
             has(p, "free time", "slot", "وقت آزاد", "زمان آزاد") -> freeSlots()
             else -> fallback(prompt)
         }
     }
 
-    private fun has(text: String, vararg needles: String) = needles.any { text.contains(it, ignoreCase = true) }
+    private fun has(text: String, vararg needles: String) = needles.any { text.contains(it, true) }
 
     private fun organizeDay(): AssistantReply {
-        if (todayTasks.isEmpty() && todayEvents.isEmpty() && overdueTasks.isEmpty()) return AssistantReply(t("Nothing is scheduled today and nothing is overdue. Tell me what you want to move forward.", "برای امروز چیزی ثبت نشده و کاری هم عقب‌افتاده نیست. بگویید چه چیزی را می‌خواهید پیش ببرید."))
+        if (todayTasks.isEmpty() && todayEvents.isEmpty() && overdueTasks.isEmpty()) return AssistantReply(t("Nothing is scheduled today and nothing is overdue.", "برای امروز چیزی ثبت نشده و کاری هم عقب‌افتاده نیست."))
         val sorted = todayTasks.sortedWith(compareBy({ priorityRank(it.priority) }, { it.dueAt ?: Long.MAX_VALUE }))
         val drafts = buildDayDrafts(sorted)
         val text = buildString {
@@ -73,7 +59,6 @@ class LocalAssistant(
             todayEvents.forEach { appendLine("• ${Fmt.time(it.startAt, persian)} · ${it.title}") }
             sorted.forEach { appendLine("• ${it.title}${it.dueAt?.let { d -> " · ${Fmt.time(d, persian)}" } ?: ""}") }
             if (overdueTasks.isNotEmpty()) appendLine(t("• ${overdueTasks.size} overdue task(s)", "• ${overdueTasks.size} کار عقب‌افتاده"))
-            if (drafts.isNotEmpty()) append(t("I prepared a suggested focus plan below.", "یک برنامه تمرکز پیشنهادی پایین آماده کرده‌ام."))
         }
         val actions = if (drafts.isEmpty()) emptyList() else listOf(AssistantAction("day-plan", t("Add suggested plan", "افزودن برنامه پیشنهادی"), t("${drafts.size} scheduled tasks", "${drafts.size} کار زمان‌بندی‌شده"), ActionKind.ADD_TASKS, drafts))
         return AssistantReply(text.trim(), actions)
@@ -92,20 +77,17 @@ class LocalAssistant(
 
     private fun weeklyPlan(): AssistantReply {
         val unscheduled = openTasks.filter { it.dueAt == null }.take(12)
-        if (unscheduled.isEmpty()) return AssistantReply(t("Every open task already has a date. No new schedule is needed.", "همه کارهای باز تاریخ دارند و زمان‌بندی تازه‌ای لازم نیست."))
+        if (unscheduled.isEmpty()) return AssistantReply(t("Every open task already has a date.", "همه کارهای باز تاریخ دارند."))
         val drafts = unscheduled.mapIndexed { index, task ->
             val day = Dates.addDays(todayStart, (index % 7).toLong())
             TaskDraft(task.title, t("Suggested weekly placement", "جای پیشنهادی در هفته"), runCatching { Priority.valueOf(task.priority) }.getOrDefault(Priority.MEDIUM), Dates.fromDate(Dates.toLocalDate(day), LocalTime.of(10, 0)))
         }
-        return AssistantReply(t("I distributed ${drafts.size} undated tasks across the next week. Review before applying.", "${drafts.size} کار بدون تاریخ را در هفته آینده پخش کردم. پیش از اعمال بررسی کنید."), listOf(AssistantAction("weekly-plan", t("Apply weekly plan", "اعمال برنامه هفتگی"), t("${drafts.size} tasks get dates", "${drafts.size} کار تاریخ می‌گیرند"), ActionKind.ADD_TASKS, drafts)))
+        return AssistantReply(t("I distributed ${drafts.size} undated tasks across the next week.", "${drafts.size} کار بدون تاریخ را در هفته آینده پخش کردم."), listOf(AssistantAction("weekly-plan", t("Apply weekly plan", "اعمال برنامه هفتگی"), t("${drafts.size} tasks get dates", "${drafts.size} کار تاریخ می‌گیرند"), ActionKind.ADD_TASKS, drafts)))
     }
 
     private fun overdue(): AssistantReply {
         if (overdueTasks.isEmpty()) return AssistantReply(t("Nothing is overdue.", "هیچ کاری عقب نیفتاده است."))
-        val text = buildString {
-            appendLine(t("${overdueTasks.size} overdue task(s):", "${overdueTasks.size} کار عقب‌افتاده:"))
-            overdueTasks.take(10).forEach { appendLine("• ${it.title} · ${Fmt.date(it.dueAt!!, persian)}") }
-        }
+        val text = buildString { appendLine(t("${overdueTasks.size} overdue task(s):", "${overdueTasks.size} کار عقب‌افتاده:")); overdueTasks.take(10).forEach { appendLine("• ${it.title} · ${Fmt.date(it.dueAt!!, persian)}") } }
         return AssistantReply(text.trim(), listOf(AssistantAction("reschedule-overdue", t("Move to today", "انتقال به امروز"), t("Keeps time of day", "ساعت اصلی حفظ می‌شود"), ActionKind.RESCHEDULE_OVERDUE)))
     }
 
@@ -125,7 +107,7 @@ class LocalAssistant(
     private fun finances(): AssistantReply {
         val monthStart = Dates.fromDate(Dates.toLocalDate(now).withDayOfMonth(1))
         val summary = Analytics.financeSummary(snapshot.transactions, monthStart, now)
-        if (summary.transactionCount == 0) return AssistantReply(t("No transactions are recorded this month. You can say: I earned 500, or I spent 200 on food.", "این ماه تراکنشی ثبت نشده. می‌توانید بگویید: «۵۰۰ هزار تومان درآمد داشتم» یا «۲۰۰ هزار تومان برای غذا خرج کردم»."))
+        if (summary.transactionCount == 0) return AssistantReply(t("No transactions are recorded this month. Try: I earned 500.", "این ماه تراکنشی ثبت نشده. امتحان کنید: «۵۰۰ هزار تومان درآمد داشتم»."))
         val currency = snapshot.transactions.lastOrNull()?.currency ?: "IRT"
         return AssistantReply(t("This month: income ${Fmt.money(summary.income, currency, false)}, expenses ${Fmt.money(summary.expense, currency, false)}, net ${Fmt.money(summary.balance, currency, false)}.", "این ماه: درآمد ${Fmt.money(summary.income, currency, true)}، هزینه ${Fmt.money(summary.expense, currency, true)} و خالص ${Fmt.money(summary.balance, currency, true)}."))
     }
@@ -133,15 +115,14 @@ class LocalAssistant(
     private fun conflicts(): AssistantReply {
         val upcoming = snapshot.events.filter { it.startAt in now..(now + 14L * 86_400_000) }.sortedBy { it.startAt }
         val clashes = upcoming.indices.flatMap { i -> (i + 1 until upcoming.size).mapNotNull { j -> if (upcoming[i].startAt < upcoming[j].endAt && upcoming[j].startAt < upcoming[i].endAt) upcoming[i] to upcoming[j] else null } }
-        if (clashes.isEmpty()) return AssistantReply(t("No overlapping events in the next 14 days.", "در ۱۴ روز آینده تداخل زمانی ندارید."))
-        return AssistantReply(buildString { appendLine(t("Calendar conflicts:", "تداخل‌های تقویم:")); clashes.take(6).forEach { appendLine("• ${it.first.title} ↔ ${it.second.title}") } }.trim())
+        return if (clashes.isEmpty()) AssistantReply(t("No overlapping events in the next 14 days.", "در ۱۴ روز آینده تداخل زمانی ندارید.")) else AssistantReply(buildString { appendLine(t("Calendar conflicts:", "تداخل‌های تقویم:")); clashes.take(6).forEach { appendLine("• ${it.first.title} ↔ ${it.second.title}") } }.trim())
     }
 
     private fun weekSummary(): AssistantReply {
         val weekStart = todayStart - 6L * 86_400_000
         val done = snapshot.tasks.count { it.completed && (it.completedAt ?: 0) in weekStart..now }
         val events = snapshot.events.count { it.startAt in weekStart..now }
-        return AssistantReply(t("Your week: $done tasks completed, $events events, ${snapshot.habitLogs.size} recorded habit check-ins.", "هفته شما: $done کار تکمیل‌شده، $events رویداد و ${snapshot.habitLogs.size} ثبت عادت."))
+        return AssistantReply(t("Your week: $done tasks completed and $events events.", "هفته شما: $done کار تکمیل‌شده و $events رویداد."))
     }
 
     private fun notesSummary(): AssistantReply {
@@ -153,15 +134,10 @@ class LocalAssistant(
         val upcoming = snapshot.events.filter { it.endAt > now }.sortedBy { it.startAt }
         var cursor = Dates.toLocalDateTime(now).plusMinutes(30)
         val slots = mutableListOf<Long>()
-        repeat(48) {
-            val start = Dates.fromDate(cursor.toLocalDate(), cursor.toLocalTime())
-            val end = start + 3_600_000
-            if (upcoming.none { it.startAt < end && start < it.endAt } && cursor.hour in 8..19) slots += start
-            cursor = cursor.plusMinutes(30)
-        }
+        repeat(48) { val start = Dates.fromDate(cursor.toLocalDate(), cursor.toLocalTime()); val end = start + 3_600_000; if (upcoming.none { it.startAt < end && start < it.endAt } && cursor.hour in 8..19) slots += start; cursor = cursor.plusMinutes(30) }
         return AssistantReply(buildString { appendLine(t("Available one-hour slots:", "زمان‌های آزاد یک‌ساعته:")); slots.take(5).forEach { appendLine("• ${Fmt.date(it, persian, false)} · ${Fmt.time(it, persian)}") } }.trim())
     }
 
-    private fun fallback(prompt: String): AssistantReply = AssistantReply(t("I did not understand “${prompt.take(50)}”. Try asking about today, overdue tasks, finances, goals, free time, or tell me an income/expense to save.", "درخواست «${prompt.take(50)}» را متوجه نشدم. درباره امروز، کارهای عقب‌افتاده، مالی، اهداف یا وقت آزاد بپرسید، یا یک درآمد/هزینه برای ثبت بگویید."))
+    private fun fallback(prompt: String) = AssistantReply(t("I did not understand “${prompt.take(50)}”. Ask about today, overdue tasks, finances, goals or free time.", "درخواست «${prompt.take(50)}» را متوجه نشدم. درباره امروز، کارهای عقب‌افتاده، مالی، اهداف یا وقت آزاد بپرسید."))
     private fun priorityRank(value: String) = when (value) { Priority.URGENT.name -> 0; Priority.HIGH.name -> 1; Priority.MEDIUM.name -> 2; else -> 3 }
 }
