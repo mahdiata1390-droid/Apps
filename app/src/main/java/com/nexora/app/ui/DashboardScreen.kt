@@ -83,6 +83,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
     val s = LocalStrings.current
     val c = LocalNexoraColors.current
     val persian = settings.persian
+    val simple = settings.simpleMode
     val scope = rememberCoroutineScope()
 
     val tasks by container.taskDao.observeMain().collectAsStateWithLifecycle(emptyList())
@@ -324,7 +325,7 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                     EmptyCard(Icons.Outlined.TaskAlt, s.noTasksToday, s.emptyTasksDesc, actionLabel = s.addFirstTask) { onNavigate(Route.TASKS) }
                 }
             } else {
-                items(todaysTasks.take(5), key = { "task-${it.id}" }) { task ->
+                items(todaysTasks.take(if (simple) 3 else 5), key = { "task-${it.id}" }) { task ->
                     TaskCard(
                         task = task,
                         persian = persian,
@@ -403,8 +404,8 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            // ---------------------------------------------------------------- goals
-            if (activeGoals.isNotEmpty()) {
+            // ---------------------------------------------------------------- goals (advanced only)
+            if (!simple && activeGoals.isNotEmpty()) {
                 item(key = "goals-header") { SectionHeader(s.activeGoals, action = s.viewAll, onAction = { onNavigate(Route.GOALS) }) }
                 items(activeGoals.take(3), key = { "goal-${it.id}" }) { goal ->
                     val progress = remember(milestones, goal.id) {
@@ -450,27 +451,28 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            // ---------------------------------------------------------------- week chart
-            item(key = "week-header") { SectionHeader(s.weeklyStats) }
-            item(key = "week-chart") {
-                GlassCard(Modifier.fillMaxWidth()) { BarChart(values = weekRatios, labels = weekLabels, height = 120.dp) }
-            }
+            // ---------------------------------------------------------------- advanced only: week chart and modules
+            if (!simple) {
+                item(key = "week-header") { SectionHeader(s.weeklyStats) }
+                item(key = "week-chart") {
+                    GlassCard(Modifier.fillMaxWidth()) { BarChart(values = weekRatios, labels = weekLabels, height = 120.dp) }
+                }
 
-            // ---------------------------------------------------------------- modules
-            item(key = "modules-header") { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
-            items(moduleRows, key = { row -> "modules-${row.first().route}" }) { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { module ->
-                        ModuleCard(
-                            icon = module.icon,
-                            title = module.title,
-                            subtitle = module.subtitle,
-                            tint = module.tint,
-                            onClick = { onNavigate(module.route) },
-                            modifier = Modifier.weight(1f)
-                        )
+                item(key = "modules-header") { SectionHeader(s.allModules, action = s.manageAll, onAction = { onNavigate(Route.MORE) }) }
+                items(moduleRows, key = { row -> "modules-${row.first().route}" }) { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { module ->
+                            ModuleCard(
+                                icon = module.icon,
+                                title = module.title,
+                                subtitle = module.subtitle,
+                                tint = module.tint,
+                                onClick = { onNavigate(module.route) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
