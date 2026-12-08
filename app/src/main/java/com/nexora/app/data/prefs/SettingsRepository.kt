@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "nexora_settings")
 
-/** The two experience levels offered on first launch. */
 object UiMode {
     const val SIMPLE = "simple"
     const val ADVANCED = "advanced"
@@ -42,6 +41,8 @@ data class AppSettings(
     val dashboardOrder: String = "PROGRESS,TASKS,REMINDERS,GOALS,HABITS,CALENDAR,FINANCE,WEEKLY,AI",
     val dashboardHidden: String = "",
     val onboardingDone: Boolean = false,
+    val tutorialDone: Boolean = false,
+    val tutorialNeverShow: Boolean = false,
     val profileName: String = "",
     val profileBio: String = "",
     val hapticsEnabled: Boolean = true,
@@ -54,9 +55,8 @@ data class AppSettings(
     val dashboardOrderList: List<String> get() = dashboardOrder.split(",").filter { it.isNotBlank() }
     val dashboardHiddenSet: Set<String> get() = dashboardHidden.split(",").filter { it.isNotBlank() }.toSet()
     val currencyLabel: String get() = if (currency == "IRT") "تومان" else currency
-
-    /** True when the user picked the stripped-down experience on first launch. */
     val simpleMode: Boolean get() = uiMode == UiMode.SIMPLE
+    val shouldShowTutorial: Boolean get() = onboardingDone && !tutorialDone && !tutorialNeverShow
 }
 
 class SettingsRepository(private val context: Context) {
@@ -82,6 +82,8 @@ class SettingsRepository(private val context: Context) {
         val dashboardOrder = stringPreferencesKey("dashboard_order")
         val dashboardHidden = stringPreferencesKey("dashboard_hidden")
         val onboarding = booleanPreferencesKey("onboarding_done")
+        val tutorialDone = booleanPreferencesKey("tutorial_done")
+        val tutorialNever = booleanPreferencesKey("tutorial_never_show")
         val profileName = stringPreferencesKey("profile_name")
         val profileBio = stringPreferencesKey("profile_bio")
         val haptics = booleanPreferencesKey("feedback_haptics")
@@ -114,6 +116,8 @@ class SettingsRepository(private val context: Context) {
             dashboardOrder = p[Keys.dashboardOrder] ?: "PROGRESS,TASKS,REMINDERS,GOALS,HABITS,CALENDAR,FINANCE,WEEKLY,AI",
             dashboardHidden = p[Keys.dashboardHidden] ?: "",
             onboardingDone = p[Keys.onboarding] ?: false,
+            tutorialDone = p[Keys.tutorialDone] ?: false,
+            tutorialNeverShow = p[Keys.tutorialNever] ?: false,
             profileName = p[Keys.profileName] ?: "",
             profileBio = p[Keys.profileBio] ?: "",
             hapticsEnabled = p[Keys.haptics] ?: true,
@@ -144,13 +148,16 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDashboardOrder(value: String) = context.dataStore.edit { it[Keys.dashboardOrder] = value }
     suspend fun setDashboardHidden(value: String) = context.dataStore.edit { it[Keys.dashboardHidden] = value }
     suspend fun setOnboardingDone(value: Boolean = true) = context.dataStore.edit { it[Keys.onboarding] = value }
+    suspend fun setTutorialDone(value: Boolean = true) = context.dataStore.edit { it[Keys.tutorialDone] = value }
+    suspend fun skipTutorialForever() = context.dataStore.edit { p -> p[Keys.tutorialDone] = true; p[Keys.tutorialNever] = true }
+    suspend fun replayTutorial() = context.dataStore.edit { p -> p[Keys.tutorialDone] = false; p[Keys.tutorialNever] = false }
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
     suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
     suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
-
-    /** Persists the simple/advanced choice and marks onboarding as finished. */
     suspend fun setUiMode(mode: String) = context.dataStore.edit { p ->
         p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
         p[Keys.onboarding] = true
+        p[Keys.tutorialDone] = false
+        p[Keys.tutorialNever] = false
     }
 }
