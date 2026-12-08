@@ -3,40 +3,11 @@ package com.nexora.app.ui
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.nexora.app.NexoraApp
 import com.nexora.app.data.backup.BackupRepository
-import com.nexora.app.data.db.AiMessageDao
-import com.nexora.app.data.db.BudgetDao
-import com.nexora.app.data.db.DebtDao
-import com.nexora.app.data.db.EventDao
-import com.nexora.app.data.db.GoalDao
-import com.nexora.app.data.db.GoalMilestoneDao
-import com.nexora.app.data.db.HabitDao
-import com.nexora.app.data.db.HabitLogDao
-import com.nexora.app.data.db.LearningItemDao
-import com.nexora.app.data.db.LifeItemDao
-import com.nexora.app.data.db.NoteDao
-import com.nexora.app.data.db.ProjectDao
-import com.nexora.app.data.db.ProjectMilestoneDao
-import com.nexora.app.data.db.SavingsGoalDao
-import com.nexora.app.data.db.StudySessionDao
-import com.nexora.app.data.db.TaskDao
-import com.nexora.app.data.db.TransactionDao
+import com.nexora.app.data.db.*
 import com.nexora.app.data.prefs.SettingsRepository
-import com.nexora.app.data.repo.CalendarRepository
-import com.nexora.app.data.repo.FinanceRepository
-import com.nexora.app.data.repo.GoalRepository
-import com.nexora.app.data.repo.HabitRepository
-import com.nexora.app.data.repo.LearningRepository
-import com.nexora.app.data.repo.LifeRepository
-import com.nexora.app.data.repo.NoteRepository
-import com.nexora.app.data.repo.ProjectRepository
-import com.nexora.app.data.repo.SearchRepository
-import com.nexora.app.data.repo.TaskRepository
+import com.nexora.app.data.repo.*
 import com.nexora.app.notifications.ReminderScheduler
 
-/**
- * Single composition root for the whole app: repositories are created once and shared by every
- * screen, so all modules read and write the same Room database and the same preferences.
- */
 class AppContainer(app: NexoraApp) {
     val settings: SettingsRepository = app.settings
     val reminders: ReminderScheduler = app.reminders
@@ -58,6 +29,7 @@ class AppContainer(app: NexoraApp) {
     val studySessionDao: StudySessionDao = app.database.studySessionDao()
     val lifeItemDao: LifeItemDao = app.database.lifeItemDao()
     val aiMessageDao: AiMessageDao = app.database.aiMessageDao()
+    val workoutDao: WorkoutDao = app.database.workoutDao()
 
     val tasks = TaskRepository(taskDao, app.reminders)
     val goals = GoalRepository(goalDao, goalMilestoneDao, tasks)
@@ -68,16 +40,13 @@ class AppContainer(app: NexoraApp) {
     val projects = ProjectRepository(projectDao, projectMilestoneDao, tasks)
     val learning = LearningRepository(learningItemDao, studySessionDao)
     val life = LifeRepository(lifeItemDao, tasks)
+    val workouts = WorkoutRepository(workoutDao)
     val search = SearchRepository(app.database)
     val backup = BackupRepository(app.database)
 }
 
-/** Available to every screen so editors can persist without threading the container through. */
-val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
-    error("AppContainer not provided")
-}
+val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer not provided") }
 
-/** Navigation destinations. Detail routes take a single id argument. */
 object Route {
     const val DASHBOARD = "dashboard"
     const val TASKS = "tasks"
@@ -88,6 +57,7 @@ object Route {
     const val GOAL_DETAIL = "goal/{id}"
     const val HABITS = "habits"
     const val FINANCE = "finance"
+    const val FITNESS = "fitness"
     const val NOTES = "notes"
     const val NOTE_EDITOR = "note/{id}"
     const val JOURNAL = "journal"
