@@ -11,16 +11,9 @@ import com.nexora.app.data.db.StudySessionEntity
 import com.nexora.app.data.db.TaskEntity
 import com.nexora.app.data.db.TransactionEntity
 
-/**
- * A money entry the assistant understood from plain language. It is only a proposal:
- * nothing is written until the user taps the action.
- */
-data class TransactionDraft(
-    val income: Boolean,
-    val amount: Double,
-    val category: String,
-    val note: String = "",
-)
+/** Proposed entries are never written until the user confirms the action. */
+data class TransactionDraft(val income: Boolean, val amount: Double, val category: String, val note: String = "")
+data class WorkoutDraft(val title: String, val type: String, val minutes: Int, val note: String = "")
 
 data class AssistantAction(
     val id: String,
@@ -29,30 +22,22 @@ data class AssistantAction(
     val kind: String,
     val drafts: List<com.nexora.app.domain.TaskDraft> = emptyList(),
     val transactions: List<TransactionDraft> = emptyList(),
+    val workouts: List<WorkoutDraft> = emptyList(),
 )
 
-data class AssistantReply(
-    val text: String,
-    val actions: List<AssistantAction> = emptyList(),
-    val fromCloud: Boolean = false,
-    val error: Boolean = false,
-)
+data class AssistantReply(val text: String, val actions: List<AssistantAction> = emptyList(), val fromCloud: Boolean = false, val error: Boolean = false)
 
 data class AssistantSnapshot(
-    val tasks: List<TaskEntity> = emptyList(),
-    val events: List<EventEntity> = emptyList(),
-    val habits: List<HabitEntity> = emptyList(),
-    val habitLogs: List<HabitLogEntity> = emptyList(),
-    val goals: List<GoalEntity> = emptyList(),
-    val transactions: List<TransactionEntity> = emptyList(),
-    val notes: List<NoteEntity> = emptyList(),
-    val projects: List<ProjectEntity> = emptyList(),
-    val learning: List<LearningItemEntity> = emptyList(),
-    val studySessions: List<StudySessionEntity> = emptyList(),
+    val tasks: List<TaskEntity> = emptyList(), val events: List<EventEntity> = emptyList(),
+    val habits: List<HabitEntity> = emptyList(), val habitLogs: List<HabitLogEntity> = emptyList(),
+    val goals: List<GoalEntity> = emptyList(), val transactions: List<TransactionEntity> = emptyList(),
+    val notes: List<NoteEntity> = emptyList(), val projects: List<ProjectEntity> = emptyList(),
+    val learning: List<LearningItemEntity> = emptyList(), val studySessions: List<StudySessionEntity> = emptyList(),
 )
 
 object ActionKind {
     const val ADD_TASKS = "ADD_TASKS"
     const val RESCHEDULE_OVERDUE = "RESCHEDULE_OVERDUE"
     const val ADD_TRANSACTION = "ADD_TRANSACTION"
+    const val ADD_WORKOUT = "ADD_WORKOUT"
 }
