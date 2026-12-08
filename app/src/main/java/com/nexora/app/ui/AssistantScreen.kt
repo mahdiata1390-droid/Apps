@@ -67,10 +67,15 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         PageHeader(s.aiTitle, s.aiSubtitle, onBack = onBack) {
             Pill(if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudMode else s.aiLocalMode, if (settings.aiUseCloud && settings.cloudAiConfigured) c.info else c.success)
-            if (messages.isNotEmpty()) CircleIconButton(Icons.Outlined.Delete, { scope.launch { container.aiMessageDao.deleteAll() }; actions = emptyList() }, 34.dp, c.textMuted)
+            if (messages.isNotEmpty()) CircleIconButton(
+                icon = Icons.Outlined.Delete,
+                onClick = { scope.launch { container.aiMessageDao.deleteAll() }; actions = emptyList() },
+                size = 34.dp,
+                tint = c.textMuted,
+            )
         }
         LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item("banner") { InfoBanner(if (settings.aiUseCloud && settings.cloudAiConfigured) Icons.Outlined.Cloud else Icons.Outlined.Info, if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudNote else s.aiModeLocalNote, if (settings.aiUseCloud && settings.cloudAiConfigured) c.info else c.success) }
+            item("banner") { InfoBanner(if (settings.aiUseCloud && settings.cloudAiConfigured) Icons.Outlined.Cloud else Icons.Outlined.Info, if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudNote else s.aiModeLocalNote, tint = if (settings.aiUseCloud && settings.cloudAiConfigured) c.info else c.success) }
             if (messages.isEmpty()) {
                 item("welcome") { GlassCard(Modifier.fillMaxWidth(), glow = c.primary) { Row(verticalAlignment = Alignment.Top) { Icon(Icons.Outlined.Psychology, null, tint = c.glow); Spacer(Modifier.width(10.dp)); Text(s.aiWelcome, color = c.textSecondary) } } }
                 item("suggestions") {
@@ -88,7 +93,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
                     Text(action.title, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
                     Text(action.description, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
                     Spacer(Modifier.height(8.dp))
-                    IconTextButton(Icons.Outlined.Check, s.apply) {
+                    IconTextButton(Icons.Outlined.Check, s.apply, onClick = {
                         scope.launch {
                             when (action.kind) {
                                 ActionKind.ADD_TASKS -> container.tasks.addDrafts(action.drafts)
@@ -100,16 +105,21 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
                             actions = emptyList()
                             container.aiMessageDao.insert(AiMessageEntity(role = "assistant", content = s.aiApplied))
                         }
-                    }
+                    })
                 }
             }
-            errorText?.let { item("error") { InfoBanner(Icons.Outlined.Info, it, c.danger) } }
+            errorText?.let { item("error") { InfoBanner(Icons.Outlined.Info, it, tint = c.danger) } }
         }
-        if (!settings.aiEnabled) Box(Modifier.padding(horizontal = 16.dp)) { InfoBanner(Icons.Outlined.Info, s.aiEnable, c.warning) }
+        if (!settings.aiEnabled) Box(Modifier.padding(horizontal = 16.dp)) { InfoBanner(Icons.Outlined.Info, s.aiEnable, tint = c.warning) }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp).floatingGlass(RoundedCornerShape(26.dp), c.primary, 14.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { NexoraTextField(input, { input = it }, s.aiPlaceholder, singleLine = false, minLines = 1, keyboardType = KeyboardType.Text) }
             Spacer(Modifier.width(8.dp))
-            CircleIconButton(Icons.AutoMirrored.Filled.Send, { send(input) }, 48.dp, if (input.isBlank() || busy) c.textMuted else Color.White)
+            CircleIconButton(
+                icon = Icons.AutoMirrored.Filled.Send,
+                onClick = { send(input) },
+                size = 48.dp,
+                tint = if (input.isBlank() || busy) c.textMuted else Color.White,
+            )
         }
     }
 }
