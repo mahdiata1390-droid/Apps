@@ -2,7 +2,6 @@ package com.nexora.app.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,11 +114,12 @@ fun PremiumHeroCard(
         )
     }
     var card = modifier
+        .staggeredReveal(index = 1)
         .fillMaxWidth()
         .clip(NexoraRadii.hero)
         .background(fill)
         .border(1.dp, rim, NexoraRadii.hero)
-    if (onClick != null) card = card.clickable(onClick = onClick)
+    if (onClick != null) card = card.pressScale(onClick)
 
     Box(card) {
         Box(
