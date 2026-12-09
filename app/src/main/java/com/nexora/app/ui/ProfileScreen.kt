@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nexora.app.data.prefs.AppSettings
+import com.nexora.app.data.prefs.UiMode
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraButton
@@ -61,6 +62,22 @@ fun ProfileScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                 NexoraTextField(bio, { bio = it }, if (settings.persian) "درباره من" else "About me", singleLine = false)
                 Spacer(Modifier.height(16.dp))
                 NexoraButton(if (settings.persian) "ذخیره پروفایل" else "Save profile", { scope.launch { container.settings.setProfile(name, bio); onBack() } }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+            }
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(if (settings.persian) "تجربه کاربری" else "App experience", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                Spacer(Modifier.height(8.dp))
+                NexoraSwitchRow(
+                    if (settings.persian) "حالت ساده" else "Simple mode",
+                    settings.simpleMode,
+                    { enabled -> scope.launch { container.settings.changeUiMode(if (enabled) UiMode.SIMPLE else UiMode.ADVANCED) } },
+                    subtitle = if (settings.persian) "رابط خلوت‌تر بدون پاک‌شدن اطلاعات" else "A clearer interface without deleting data"
+                )
+                Spacer(Modifier.height(12.dp))
+                NexoraButton(
+                    if (settings.persian) "نمایش دوباره آموزش" else "Replay tutorial",
+                    { scope.launch { container.settings.replayTutorial() } },
+                    Modifier.fillMaxWidth()
+                )
             }
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(if (settings.persian) "بازخورد برنامه" else "App feedback", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
