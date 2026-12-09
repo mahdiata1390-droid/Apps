@@ -16,6 +16,18 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
     private val todayEvents = snapshot.events.filter { it.startAt in todayStart..todayEnd }.sortedBy { it.startAt }
 
     fun answer(prompt: String): AssistantReply {
+        PlanningCommandParser.parseEvent(prompt, persian)?.let { draft ->
+            return AssistantReply(
+                t("I understood an event for ${Fmt.date(draft.startAt, false, false)} at ${Fmt.time(draft.startAt, false)}. Review it below.", "یک رویداد برای ${Fmt.date(draft.startAt, true, false)} ساعت ${Fmt.time(draft.startAt, true)} فهمیدم. پایین بررسی و تأیید کنید."),
+                listOf(AssistantAction("event-${System.currentTimeMillis()}", t("Create event", "ساخت رویداد"), "${draft.title} · ${Fmt.time(draft.startAt, persian)}", ActionKind.ADD_EVENT, events = listOf(draft)))
+            )
+        }
+        PlanningCommandParser.parseGoal(prompt, persian)?.let { draft ->
+            return AssistantReply(
+                t("I understood a new goal. Review it below.", "یک هدف جدید فهمیدم. پایین بررسی و تأیید کنید."),
+                listOf(AssistantAction("goal-${System.currentTimeMillis()}", t("Create goal", "ساخت هدف"), draft.title, ActionKind.ADD_GOAL, goals = listOf(draft)))
+            )
+        }
         TaskCommandParser.parse(prompt, persian)?.let { draft ->
             return AssistantReply(
                 t("I understood a reminder for ${Fmt.date(draft.dueAt ?: now, false, false)} at ${Fmt.time(draft.dueAt ?: now, false)}. Review it below.", "یک یادآوری برای ${Fmt.date(draft.dueAt ?: now, true, false)} ساعت ${Fmt.time(draft.dueAt ?: now, true)} فهمیدم. پایین بررسی و تأیید کنید."),
