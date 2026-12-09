@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_assistant_short">دستیار</string>
+    <string name="shortcut_assistant_long">باز کردن دستیار NEXORA</string>
+    <string name="shortcut_tasks_short">کارها</string>
+    <string name="shortcut_tasks_long">باز کردن کارهای امروز</string>
+    <string name="shortcut_finance_short">مالی</string>
+    <string name="shortcut_finance_long">ثبت درآمد یا هزینه</string>
+    <string name="shortcut_fitness_short">ورزش</string>
+    <string name="shortcut_fitness_long">ثبت تمرین</string>
+</resources>

@@ -4,33 +4,32 @@
         android:shortcutId="assistant"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="دستیار"
-        android:shortcutLongLabel="باز کردن دستیار NEXORA">
+        android:shortcutShortLabel="@string/shortcut_assistant_short"
+        android:shortcutLongLabel="@string/shortcut_assistant_long">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://assistant" />
-        <categories android:name="android.shortcut.conversation" />
     </shortcut>
     <shortcut
         android:shortcutId="tasks"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="کارها"
-        android:shortcutLongLabel="باز کردن کارهای امروز">
+        android:shortcutShortLabel="@string/shortcut_tasks_short"
+        android:shortcutLongLabel="@string/shortcut_tasks_long">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://tasks" />
     </shortcut>
     <shortcut
         android:shortcutId="finance"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="مالی"
-        android:shortcutLongLabel="ثبت درآمد یا هزینه">
+        android:shortcutShortLabel="@string/shortcut_finance_short"
+        android:shortcutLongLabel="@string/shortcut_finance_long">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://finance" />
     </shortcut>
     <shortcut
         android:shortcutId="fitness"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="ورزش"
-        android:shortcutLongLabel="ثبت تمرین">
+        android:shortcutShortLabel="@string/shortcut_fitness_short"
+        android:shortcutLongLabel="@string/shortcut_fitness_long">
         <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://fitness" />
     </shortcut>
 </shortcuts>
