@@ -33,6 +33,8 @@ import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.FinanceBankCard
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
+import com.nexora.app.design.NexoraTextField
+import com.nexora.app.design.SectionHeader
 import com.nexora.app.domain.Analytics
 import kotlinx.coroutines.launch
 
@@ -170,7 +172,7 @@ fun SimpleFinanceScreen(
                         } else {
                             "Add your first income or expense with the buttons above."
                         },
-                        actionText = if (persian) "ثبت خرج" else "Add expense",
+                        actionLabel = if (persian) "ثبت خرج" else "Add expense",
                         onAction = { editorType = FinanceType.EXPENSE.name },
                     )
                 }
@@ -277,23 +279,25 @@ private fun SimpleMoneyEditor(
         NexoraTextField(
             value = amount,
             onValueChange = { value ->
-                amount = value.filter { it.isDigit() || it == '.' }.take(14)
+                amount = value.filter { char -> char.isDigit() || char == '.' }.take(14)
             },
             label = if (persian) "مبلغ به تومان" else "Amount",
         )
         Spacer(Modifier.height(12.dp))
         NexoraTextField(
             value = note,
-            onValueChange = { note = it.take(100) },
+            onValueChange = { value -> note = value.take(100) },
             label = if (persian) "برای چه بود؟ (اختیاری)" else "What was it for? (optional)",
         )
         Spacer(Modifier.height(18.dp))
         FormActions(
-            saveText = if (persian) "ثبت" else "Save",
-            cancelText = if (persian) "لغو" else "Cancel",
+            saveLabel = if (persian) "ثبت" else "Save",
+            cancelLabel = if (persian) "لغو" else "Cancel",
             enabled = parsed != null && parsed > 0,
             onSave = {
-                parsed?.takeIf { it > 0 }?.let { onSave(it, note.trim()) }
+                parsed?.takeIf { value -> value > 0 }?.let { value ->
+                    onSave(value, note.trim())
+                }
             },
             onCancel = onDismiss,
         )
