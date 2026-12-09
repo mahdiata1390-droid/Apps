@@ -16,6 +16,12 @@ class LocalAssistant(private val snapshot: AssistantSnapshot, private val persia
     private val todayEvents = snapshot.events.filter { it.startAt in todayStart..todayEnd }.sortedBy { it.startAt }
 
     fun answer(prompt: String): AssistantReply {
+        TaskCommandParser.parse(prompt, persian)?.let { draft ->
+            return AssistantReply(
+                t("I understood a reminder for ${Fmt.date(draft.dueAt ?: now, false, false)} at ${Fmt.time(draft.dueAt ?: now, false)}. Review it below.", "یک یادآوری برای ${Fmt.date(draft.dueAt ?: now, true, false)} ساعت ${Fmt.time(draft.dueAt ?: now, true)} فهمیدم. پایین بررسی و تأیید کنید."),
+                listOf(AssistantAction("task-${System.currentTimeMillis()}", t("Create reminder", "ساخت یادآوری"), draft.title, ActionKind.ADD_TASKS, drafts = listOf(draft)))
+            )
+        }
         WorkoutParser.parse(prompt, persian)?.let { draft ->
             return AssistantReply(
                 t("I understood a ${draft.minutes}-minute ${draft.title} workout. Review it below.", "یک تمرین ${draft.title} به مدت ${draft.minutes} دقیقه فهمیدم. پایین بررسی و تأیید کنید."),
