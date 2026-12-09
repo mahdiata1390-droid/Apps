@@ -17,9 +17,121 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val FloatingThreshold = 10.dp
-fun Modifier.liquidGlass(shape: Shape, tint: Color = Color.Transparent, elevation: Dp = 0.dp): Modifier = if (elevation > FloatingThreshold) floatingGlass(shape,tint,elevation) else lightGlass(shape,tint)
-fun Modifier.lightGlass(shape: Shape, tint: Color = Color.Transparent): Modifier = this.clip(shape).background(Color.White.copy(alpha=.025f)).glassBody(tint,1f).litRim(shape,tint,.70f,1.dp)
-fun Modifier.floatingGlass(shape: Shape,tint:Color=Color.Transparent,elevation:Dp=18.dp):Modifier=this.shadow(elevation,shape,ambientColor=tint.copy(alpha=.28f),spotColor=tint.copy(alpha=.48f)).clip(shape).background(Color(0xFF141027).copy(alpha=.86f)).glassBody(tint,1.55f).litRim(shape,tint,.92f,1.2.dp)
-private fun Modifier.glassBody(tint:Color,strength:Float)=drawWithCache{val body=Brush.verticalGradient(arrayOf(0f to Color.White.copy(alpha=(.18f*strength).coerceAtMost(.30f)),.34f to tint.copy(alpha=(.10f*strength).coerceAtMost(.18f)),.76f to tint.copy(alpha=(.055f*strength).coerceAtMost(.12f)),1f to Color.White.copy(alpha=.025f)));val sheen=Brush.radialGradient(listOf(Color.White.copy(alpha=(.24f*strength).coerceAtMost(.34f)),Color.White.copy(alpha=.06f),Color.Transparent),Offset(size.width*.22f,0f),(size.width*.78f).coerceAtLeast(1f));val side=Brush.linearGradient(listOf(Color.White.copy(alpha=.09f),Color.Transparent,tint.copy(alpha=.08f)),Offset.Zero,Offset(size.width,size.height));val lower=Brush.verticalGradient(listOf(Color.Transparent,tint.copy(alpha=.085f*strength.coerceAtMost(1.25f))));onDrawBehind{drawRect(body);drawRect(sheen,size=size.copy(height=size.height*.58f));drawRect(side);drawRect(lower,topLeft=Offset(0f,size.height*.55f),size=size.copy(height=size.height*.45f))}}
-private fun Modifier.litRim(shape:Shape,tint:Color,alpha:Float,width:Dp)=border(width,Brush.linearGradient(arrayOf(0f to Color.White.copy(alpha=alpha),.23f to Color.White.copy(alpha=alpha*.5f),.58f to tint.copy(alpha=alpha*.25f),1f to Color.White.copy(alpha=alpha*.09f)),Offset.Zero,Offset(1000f,1000f)),shape)
-@Composable fun LiquidGlassSurface(modifier:Modifier=Modifier,shape:Shape,tint:Color=Color.Transparent,elevation:Dp=0.dp,content:@Composable BoxScope.()->Unit){Box(modifier.liquidGlass(shape,tint,elevation),content=content)}
+
+fun Modifier.liquidGlass(
+    shape: Shape,
+    tint: Color = Color.Transparent,
+    elevation: Dp = 0.dp,
+): Modifier = if (elevation > FloatingThreshold) {
+    floatingGlass(shape, tint, elevation)
+} else {
+    lightGlass(shape, tint)
+}
+
+fun Modifier.lightGlass(
+    shape: Shape,
+    tint: Color = Color.Transparent,
+): Modifier = this
+    .clip(shape)
+    .background(Color.White.copy(alpha = 0.025f))
+    .glassBody(tint, 1f)
+    .litRim(shape, tint, 0.70f, 1.dp)
+
+fun Modifier.floatingGlass(
+    shape: Shape,
+    tint: Color = Color.Transparent,
+    elevation: Dp = 18.dp,
+): Modifier = this
+    .shadow(
+        elevation = elevation,
+        shape = shape,
+        ambientColor = tint.copy(alpha = 0.28f),
+        spotColor = tint.copy(alpha = 0.48f),
+    )
+    .clip(shape)
+    .background(Color(0xFF141027).copy(alpha = 0.86f))
+    .glassBody(tint, 1.55f)
+    .litRim(shape, tint, 0.92f, 1.2.dp)
+
+private fun Modifier.glassBody(
+    tint: Color,
+    strength: Float,
+): Modifier = drawWithCache {
+    val body = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0f to Color.White.copy(alpha = (0.18f * strength).coerceAtMost(0.30f)),
+            0.34f to tint.copy(alpha = (0.10f * strength).coerceAtMost(0.18f)),
+            0.76f to tint.copy(alpha = (0.055f * strength).coerceAtMost(0.12f)),
+            1f to Color.White.copy(alpha = 0.025f),
+        ),
+    )
+    val sheen = Brush.radialGradient(
+        colors = listOf(
+            Color.White.copy(alpha = (0.24f * strength).coerceAtMost(0.34f)),
+            Color.White.copy(alpha = 0.06f),
+            Color.Transparent,
+        ),
+        center = Offset(size.width * 0.22f, 0f),
+        radius = (size.width * 0.78f).coerceAtLeast(1f),
+    )
+    val side = Brush.linearGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.09f),
+            Color.Transparent,
+            tint.copy(alpha = 0.08f),
+        ),
+        start = Offset.Zero,
+        end = Offset(size.width, size.height),
+    )
+    val lower = Brush.verticalGradient(
+        colors = listOf(
+            Color.Transparent,
+            tint.copy(alpha = 0.085f * strength.coerceAtMost(1.25f)),
+        ),
+    )
+
+    onDrawBehind {
+        drawRect(body)
+        drawRect(sheen, size = size.copy(height = size.height * 0.58f))
+        drawRect(side)
+        drawRect(
+            brush = lower,
+            topLeft = Offset(0f, size.height * 0.55f),
+            size = size.copy(height = size.height * 0.45f),
+        )
+    }
+}
+
+private fun Modifier.litRim(
+    shape: Shape,
+    tint: Color,
+    alpha: Float,
+    width: Dp,
+): Modifier = border(
+    width = width,
+    brush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0f to Color.White.copy(alpha = alpha),
+            0.23f to Color.White.copy(alpha = alpha * 0.5f),
+            0.58f to tint.copy(alpha = alpha * 0.25f),
+            1f to Color.White.copy(alpha = alpha * 0.09f),
+        ),
+        start = Offset.Zero,
+        end = Offset(1000f, 1000f),
+    ),
+    shape = shape,
+)
+
+@Composable
+fun LiquidGlassSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape,
+    tint: Color = Color.Transparent,
+    elevation: Dp = 0.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier.liquidGlass(shape, tint, elevation),
+        content = content,
+    )
+}
