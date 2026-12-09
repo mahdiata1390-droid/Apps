@@ -154,6 +154,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
     suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
     suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
+    suspend fun changeUiMode(mode: String) = context.dataStore.edit { p -> p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED }
     suspend fun setUiMode(mode: String) = context.dataStore.edit { p ->
         p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
         p[Keys.onboarding] = true
