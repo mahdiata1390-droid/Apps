@@ -35,6 +35,7 @@ import com.nexora.app.data.db.WorkoutEntity
 import com.nexora.app.data.db.WorkoutMath
 import com.nexora.app.data.db.WorkoutType
 import com.nexora.app.data.prefs.AppSettings
+import com.nexora.app.design.ActivityRingsCard
 import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.GlassCard
@@ -42,8 +43,6 @@ import com.nexora.app.design.IconAction
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
-import com.nexora.app.design.PremiumHeroCard
-import com.nexora.app.design.PremiumMetric
 import com.nexora.app.design.staggeredReveal
 import kotlinx.coroutines.launch
 
@@ -88,19 +87,13 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
             contentPadding = PageBottomPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "hero") {
-                PremiumHeroCard(
-                    eyebrow = if (fa) "۷ روز اخیر" else "Last 7 days",
-                    value = if (fa) "$minutes دقیقه" else "$minutes min",
-                    supporting = if (fa) "${week.size} جلسه تمرین" else "${week.size} workout sessions",
-                    icon = Icons.Outlined.DirectionsRun,
+            item(key = "activity-rings") {
+                ActivityRingsCard(
+                    minutes = minutes,
+                    calories = calories,
+                    sessions = week.size,
+                    persian = fa,
                     modifier = Modifier.staggeredReveal(0),
-                    footer = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PremiumMetric(if (fa) "جلسه" else "Sessions", week.size.toString(), c.info, Modifier.weight(1f))
-                            PremiumMetric(if (fa) "کالری تقریبی" else "Est. calories", calories.toString(), c.warning, Modifier.weight(1f))
-                        }
-                    },
                 )
             }
             if (settings.simpleMode) {
