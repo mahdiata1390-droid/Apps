@@ -38,9 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,8 @@ import com.nexora.app.design.IconAction
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.LocalPageBack
 import com.nexora.app.design.NexoraButton
+import com.nexora.app.design.NexoraRadii
+import com.nexora.app.design.NexoraSpacing
 import com.nexora.app.design.Pill
 import com.nexora.app.design.SheetHandle
 import com.nexora.app.i18n.AppStrings
@@ -185,24 +189,45 @@ fun FormActions(
 @Composable
 fun EmptyCard(icon: ImageVector, title: String, message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
     val c = LocalNexoraColors.current
-    GlassCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, glow = c.secondary) {
+        Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(c.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
+                    .size(170.dp)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 0.dp)
+                    .background(Brush.radialGradient(listOf(c.primary.copy(alpha = .20f), Color.Transparent)), CircleShape)
+            )
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = NexoraSpacing.lg, vertical = NexoraSpacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-            Spacer(Modifier.height(4.dp))
-            Text(message, style = MaterialTheme.typography.bodySmall, color = c.textMuted)
-            if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(12.dp))
-                GhostButton(actionLabel, onAction)
+                Box(
+                    Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(Brush.radialGradient(listOf(c.primary.copy(alpha = 0.30f), c.secondary.copy(alpha = .12f), Color.Transparent)))
+                        .border(1.dp, c.glow.copy(alpha = .24f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = c.glow, modifier = Modifier.size(30.dp))
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = NexoraSpacing.sm),
+                )
+                if (actionLabel != null && onAction != null) {
+                    Spacer(Modifier.height(16.dp))
+                    GhostButton(actionLabel, onAction)
+                }
             }
         }
     }
