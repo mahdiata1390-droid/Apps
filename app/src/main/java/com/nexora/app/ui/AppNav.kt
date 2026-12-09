@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -60,6 +59,9 @@ import com.nexora.app.core.rememberNexoraFeedback
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.LocalPageBack
+import com.nexora.app.design.NexoraRadii
+import com.nexora.app.design.NexoraSizes
+import com.nexora.app.design.NexoraSpacing
 import com.nexora.app.design.PremiumNebulaBackground
 import com.nexora.app.design.floatingGlass
 import com.nexora.app.i18n.LocalStrings
@@ -67,7 +69,6 @@ import com.nexora.app.i18n.LocalStrings
 private data class Tab(val route: String, val icon: ImageVector, val label: String)
 private val MainRoutes = setOf(Route.DASHBOARD, Route.TASKS, Route.CALENDAR, Route.MORE)
 
-/** Gives the shared page headers of an inner screen a working back button. */
 @Composable
 private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPageBack provides onBack) { content() }
@@ -76,9 +77,7 @@ private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     if (!settings.onboardingDone || settings.shouldShowTutorial) {
-        CompositionLocalProvider(LocalAppContainer provides container) {
-            OnboardingScreen(container, settings)
-        }
+        CompositionLocalProvider(LocalAppContainer provides container) { OnboardingScreen(container, settings) }
         return
     }
 
@@ -140,7 +139,9 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     }
 }
 
-private fun NavHostController.goTab(route: String) { navigate(route) { popUpTo(Route.DASHBOARD) { saveState = true }; launchSingleTop = true; restoreState = true } }
+private fun NavHostController.goTab(route: String) {
+    navigate(route) { popUpTo(Route.DASHBOARD) { saveState = true }; launchSingleTop = true; restoreState = true }
+}
 
 @Composable
 private fun CelebrationBurst(modifier: Modifier = Modifier) {
@@ -151,21 +152,46 @@ private fun CelebrationBurst(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NexoraBottomBar(currentRoute: String, nav: NavHostController, feedback: NexoraFeedback, modifier: Modifier = Modifier) {
-    val c = LocalNexoraColors.current; val s = LocalStrings.current
+    val c = LocalNexoraColors.current
+    val s = LocalStrings.current
     val left = remember(s) { listOf(Tab(Route.DASHBOARD, Icons.Outlined.Home, s.dashboard), Tab(Route.CALENDAR, Icons.Outlined.CalendarMonth, s.calendar)) }
     val right = remember(s) { listOf(Tab(Route.TASKS, Icons.Outlined.TaskAlt, s.tasks), Tab(Route.MORE, Icons.Outlined.Apps, s.more)) }
-    Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp).floatingGlass(RoundedCornerShape(30.dp), c.primary, 18.dp).padding(horizontal = 4.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = NexoraSpacing.sm, vertical = NexoraSpacing.xs)
+            .floatingGlass(NexoraRadii.floating, c.primary, 16.dp)
+            .padding(horizontal = NexoraSpacing.xxs, vertical = NexoraSpacing.xs),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         left.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { feedback.tick(); nav.goTab(it.route) } }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { AiOrb(s.assistant, currentRoute) { feedback.tick(); nav.navigate(Route.ASSISTANT) { launchSingleTop = true } } }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            AiOrb(s.assistant, currentRoute) { feedback.tick(); nav.navigate(Route.ASSISTANT) { launchSingleTop = true } }
+        }
         right.forEach { BarTab(it, currentRoute == it.route, Modifier.weight(1f)) { feedback.tick(); nav.goTab(it.route) } }
     }
 }
 
 @Composable
 private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = LocalNexoraColors.current; val tint = if (selected) c.glow else c.textMuted
-    Column(modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = !selected) { onClick() }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(22.dp)); Spacer(Modifier.height(3.dp)); Text(tab.label, style = MaterialTheme.typography.labelSmall, color = if (selected) c.textPrimary else c.textMuted, maxLines = 1); Spacer(Modifier.height(3.dp)); Box(Modifier.size(4.dp).clip(CircleShape).background(if (selected) c.glow else Color.Transparent))
+    val c = LocalNexoraColors.current
+    val tint = if (selected) c.glow else c.textMuted
+    val selectedFill = if (selected) c.primary.copy(alpha = .14f) else Color.Transparent
+    Column(
+        modifier
+            .clip(NexoraRadii.control)
+            .background(selectedFill)
+            .clickable(enabled = !selected) { onClick() }
+            .padding(vertical = NexoraSpacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(tab.icon, tab.label, tint = tint, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(NexoraSpacing.xxs))
+        Text(tab.label, style = MaterialTheme.typography.labelSmall, color = if (selected) c.textPrimary else c.textMuted, maxLines = 1)
+        Spacer(Modifier.height(3.dp))
+        Box(Modifier.size(width = 14.dp, height = 3.dp).clip(CircleShape).background(if (selected) c.glow else Color.Transparent))
     }
 }
 
@@ -173,8 +199,20 @@ private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () 
 private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_orb))
-    Box(Modifier.size(54.dp).shadow(16.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary).clip(CircleShape).background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep))).border(2.dp, Color.White.copy(alpha = .72f), CircleShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() }, contentAlignment = Alignment.Center) {
-        key(playKey) { val progress by animateLottieCompositionAsState(composition, iterations = 1); LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(54.dp).alpha(0.45f)) }
+    Box(
+        Modifier
+            .size(NexoraSizes.assistantOrb)
+            .shadow(15.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary)
+            .clip(CircleShape)
+            .background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep)))
+            .border(2.dp, Color.White.copy(alpha = .72f), CircleShape)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        key(playKey) {
+            val progress by animateLottieCompositionAsState(composition, iterations = 1)
+            LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(NexoraSizes.assistantOrb).alpha(.45f))
+        }
         Icon(Icons.Outlined.AutoAwesome, label, tint = Color.White, modifier = Modifier.size(26.dp))
     }
 }
