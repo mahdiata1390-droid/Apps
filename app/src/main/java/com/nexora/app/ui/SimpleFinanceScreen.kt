@@ -116,7 +116,7 @@ fun SimpleFinanceScreen(container: AppContainer, settings: AppSettings, onBack: 
                     EmptyCard(
                         icon = Icons.Outlined.ReceiptLong,
                         title = if (fa) "هنوز چیزی ثبت نشده" else "Nothing recorded yet",
-                        subtitle = if (fa) "اولین درآمد یا خرج را با دکمه‌های بالا ثبت کن." else "Add your first income or expense with the buttons above.",
+                        message = if (fa) "اولین درآمد یا خرج را با دکمه‌های بالا ثبت کن." else "Add your first income or expense with the buttons above.",
                         actionLabel = if (fa) "ثبت خرج" else "Add expense",
                         onAction = { editorType = FinanceType.EXPENSE.name },
                     )
