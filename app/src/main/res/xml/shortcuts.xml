@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="assistant"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="دستیار"
+        android:shortcutLongLabel="باز کردن دستیار NEXORA">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://assistant" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="tasks"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="کارها"
+        android:shortcutLongLabel="باز کردن کارهای امروز">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://tasks" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="finance"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="مالی"
+        android:shortcutLongLabel="ثبت درآمد یا هزینه">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://finance" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="fitness"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="ورزش"
+        android:shortcutLongLabel="ثبت تمرین">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.nexora.app" android:targetClass="com.nexora.app.MainActivity" android:data="nexora://fitness" />
+    </shortcut>
+</shortcuts>
