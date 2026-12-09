@@ -116,7 +116,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
                     composable(Route.GOALS) { WithBack(goBack) { GoalsScreen(container, settings) { id -> nav.navigate(Route.goal(id)) } } }
                     composable(Route.GOAL_DETAIL, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> GoalDetailScreen(container, settings, b.arguments?.getLong("id") ?: 0L) { nav.popBackStack() } }
                     composable(Route.HABITS) { WithBack(goBack) { HabitsScreen(container, settings) } }
-                    composable(Route.FINANCE) { WithBack(goBack) { FinanceScreen(container, settings) } }
+                    composable(Route.FINANCE) { if (settings.simpleMode) SimpleFinanceScreen(container, settings, goBack) else WithBack(goBack) { FinanceScreen(container, settings) } }
                     composable(Route.FITNESS) { FitnessScreen(container, settings) { nav.popBackStack() } }
                     composable(Route.NOTES) { WithBack(goBack) { NotesScreen(container, settings) { id -> nav.navigate(Route.note(id)) } } }
                     composable(Route.NOTE_EDITOR, arguments = listOf(navArgument("id") { type = NavType.LongType })) { b -> NoteEditorScreen(container, settings, b.arguments?.getLong("id") ?: -1L, false) { nav.popBackStack() } }
