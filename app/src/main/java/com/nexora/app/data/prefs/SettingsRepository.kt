@@ -47,6 +47,7 @@ data class AppSettings(
     val profileBio: String = "",
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = true,
+    val reduceMotion: Boolean = false,
     val uiMode: String = UiMode.ADVANCED,
 ) {
     val persian: Boolean get() = language == "fa"
@@ -88,6 +89,7 @@ class SettingsRepository(private val context: Context) {
         val profileBio = stringPreferencesKey("profile_bio")
         val haptics = booleanPreferencesKey("feedback_haptics")
         val sound = booleanPreferencesKey("feedback_sound")
+        val reduceMotion = booleanPreferencesKey("reduce_motion")
         val uiMode = stringPreferencesKey("ui_mode")
     }
 
@@ -122,6 +124,7 @@ class SettingsRepository(private val context: Context) {
             profileBio = p[Keys.profileBio] ?: "",
             hapticsEnabled = p[Keys.haptics] ?: true,
             soundEnabled = p[Keys.sound] ?: true,
+            reduceMotion = p[Keys.reduceMotion] ?: false,
             uiMode = p[Keys.uiMode] ?: UiMode.ADVANCED,
         )
     }
@@ -154,6 +157,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
     suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
     suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
+    suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[Keys.reduceMotion] = value }
     suspend fun changeUiMode(mode: String) = context.dataStore.edit { p -> p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED }
     suspend fun setUiMode(mode: String) = context.dataStore.edit { p ->
         p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
