@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -44,6 +44,7 @@ import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
 import com.nexora.app.design.PremiumHeroCard
 import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.staggeredReveal
 import kotlinx.coroutines.launch
 
 @Composable
@@ -77,6 +78,7 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                     value = if (fa) "$minutes دقیقه" else "$minutes min",
                     supporting = if (fa) "${week.size} جلسه تمرین" else "${week.size} workout sessions",
                     icon = Icons.Outlined.DirectionsRun,
+                    modifier = Modifier.staggeredReveal(0),
                     footer = {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PremiumMetric(if (fa) "جلسه" else "Sessions", week.size.toString(), c.info, Modifier.weight(1f))
@@ -87,7 +89,7 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
             }
             if (workouts.isEmpty()) {
                 item(key = "empty") {
-                    GlassCard(Modifier.fillMaxWidth(), glow = c.info) {
+                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(1), glow = c.info) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.DirectionsRun, null, tint = c.info, modifier = Modifier.size(40.dp))
                             Spacer(Modifier.height(12.dp))
@@ -98,8 +100,8 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                     }
                 }
             } else {
-                items(workouts, key = { it.id }) { workout ->
-                    GlassCard(Modifier.fillMaxWidth(), glow = c.info) {
+                itemsIndexed(workouts, key = { _, workout -> workout.id }) { index, workout ->
+                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(index + 1), glow = c.info) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.DirectionsRun, null, tint = c.info, modifier = Modifier.size(28.dp))
                             Spacer(Modifier.size(12.dp))
