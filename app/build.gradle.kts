@@ -20,8 +20,8 @@ android {
         applicationId = "com.nexora.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "1.5.7"
+        versionCode = 20
+        versionName = "1.5.6"
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "fa")
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }

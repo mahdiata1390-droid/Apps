@@ -59,7 +59,6 @@ import com.nexora.app.core.rememberNexoraFeedback
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.LocalPageBack
-import com.nexora.app.design.LocalReduceMotion
 import com.nexora.app.design.NexoraRadii
 import com.nexora.app.design.NexoraSizes
 import com.nexora.app.design.NexoraSpacing
@@ -77,13 +76,6 @@ private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
 
 @Composable
 fun NexoraRoot(container: AppContainer, settings: AppSettings) {
-    CompositionLocalProvider(LocalReduceMotion provides settings.reduceMotion) {
-        NexoraRootContent(container, settings)
-    }
-}
-
-@Composable
-private fun NexoraRootContent(container: AppContainer, settings: AppSettings) {
     if (!settings.onboardingDone || settings.shouldShowTutorial) {
         CompositionLocalProvider(LocalAppContainer provides container) { OnboardingScreen(container, settings) }
         return
@@ -206,7 +198,6 @@ private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () 
 @Composable
 private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
-    val reduceMotion = LocalReduceMotion.current
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_orb))
     Box(
         Modifier
@@ -218,11 +209,9 @@ private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        if (!reduceMotion) {
-            key(playKey) {
-                val progress by animateLottieCompositionAsState(composition, iterations = 1)
-                LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(NexoraSizes.assistantOrb).alpha(.45f))
-            }
+        key(playKey) {
+            val progress by animateLottieCompositionAsState(composition, iterations = 1)
+            LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(NexoraSizes.assistantOrb).alpha(.45f))
         }
         Icon(Icons.Outlined.AutoAwesome, label, tint = Color.White, modifier = Modifier.size(26.dp))
     }

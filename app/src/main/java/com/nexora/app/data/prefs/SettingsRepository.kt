@@ -48,7 +48,6 @@ data class AppSettings(
     val hapticsEnabled: Boolean = true,
     val soundEnabled: Boolean = true,
     val uiMode: String = UiMode.ADVANCED,
-    val reduceMotion: Boolean = false,
 ) {
     val persian: Boolean get() = language == "fa"
     val usePersianCalendar: Boolean get() = persianCalendar
@@ -90,7 +89,6 @@ class SettingsRepository(private val context: Context) {
         val haptics = booleanPreferencesKey("feedback_haptics")
         val sound = booleanPreferencesKey("feedback_sound")
         val uiMode = stringPreferencesKey("ui_mode")
-        val reduceMotion = booleanPreferencesKey("reduce_motion")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -125,7 +123,6 @@ class SettingsRepository(private val context: Context) {
             hapticsEnabled = p[Keys.haptics] ?: true,
             soundEnabled = p[Keys.sound] ?: true,
             uiMode = p[Keys.uiMode] ?: UiMode.ADVANCED,
-            reduceMotion = p[Keys.reduceMotion] ?: false,
         )
     }
 
@@ -157,18 +154,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setProfile(name: String, bio: String) = context.dataStore.edit { p -> p[Keys.profileName] = name.trim(); p[Keys.profileBio] = bio.trim() }
     suspend fun setHaptics(value: Boolean) = context.dataStore.edit { it[Keys.haptics] = value }
     suspend fun setSound(value: Boolean) = context.dataStore.edit { it[Keys.sound] = value }
-    suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[Keys.reduceMotion] = value }
-
-    /** First-run choice: stores the mode and queues the guided tour for that mode. */
     suspend fun setUiMode(mode: String) = context.dataStore.edit { p ->
         p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
         p[Keys.onboarding] = true
         p[Keys.tutorialDone] = false
         p[Keys.tutorialNever] = false
-    }
-
-    /** Later switch from the profile page: changes the mode only, never re-opens the tour. */
-    suspend fun switchUiMode(mode: String) = context.dataStore.edit { p ->
-        p[Keys.uiMode] = if (mode == UiMode.SIMPLE) UiMode.SIMPLE else UiMode.ADVANCED
     }
 }

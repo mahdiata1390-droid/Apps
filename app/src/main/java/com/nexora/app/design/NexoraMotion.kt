@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
@@ -31,19 +30,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-/**
- * Opt-in "reduce motion" switch (Profile page). Glass, nebula, glow and shadows stay;
- * only entrance/typing motion is skipped, which helps weak phones and motion-sensitive users.
- */
-val LocalReduceMotion = staticCompositionLocalOf { false }
-
 /** Native motion primitives. They keep effects intact and avoid per-frame allocations. */
 fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
-    val reduce = LocalReduceMotion.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reduce) .965f else 1f,
+        targetValue = if (pressed) .965f else 1f,
         animationSpec = spring(dampingRatio = .72f, stiffness = 520f),
         label = "nexora-press",
     )
@@ -53,8 +45,7 @@ fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
 }
 
 fun Modifier.staggeredReveal(index: Int = 0, enabled: Boolean = true): Modifier = composed {
-    val reduce = LocalReduceMotion.current
-    if (!enabled || reduce) {
+    if (!enabled) {
         Modifier
     } else {
         val progress = remember { Animatable(0f) }
@@ -79,10 +70,9 @@ fun TypewriterText(
     style: TextStyle = LocalTextStyle.current,
     enabled: Boolean = true,
 ) {
-    val active = enabled && !LocalReduceMotion.current
-    val shown = remember(text) { mutableIntStateOf(if (active) 0 else text.length) }
-    LaunchedEffect(text, active) {
-        if (!active) {
+    val shown = remember(text) { mutableIntStateOf(if (enabled) 0 else text.length) }
+    LaunchedEffect(text, enabled) {
+        if (!enabled) {
             shown.intValue = text.length
             return@LaunchedEffect
         }
