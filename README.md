@@ -1,97 +1,80 @@
 # NEXORA
 
-NEXORA is a native Android personal productivity app built with Kotlin and Jetpack Compose. It brings tasks, calendar, habits, goals, finance, notes, projects, learning, journal, analytics and an AI assistant into one app, with a Persian (RTL) first interface and an English (LTR) option.
+NEXORA is a Persian-first Android personal productivity app built natively with Kotlin and Jetpack Compose. It combines planning, money, habits, fitness and an action-capable assistant in one private app.
 
 - Package: `com.nexora.app`
-- Min SDK 26 (Android 8.0), target/compile SDK 34
-- Default language: Persian, default currency: Toman, default calendar: Jalali
-- Design: native Compose "liquid glass" material inspired by iOS 26 and the [Glisse](https://github.com/0kzh/glisse) design reference
+- Android 8.0+ (`minSdk 26`), target SDK 34
+- Default language: Persian; calendar: Jalali; currency: Toman
+- Current product line: `1.6.x`
+- Design: native Liquid Glass inspired by iOS 26 and the pinned Glisse reference
 
-## Features
+## Product features
 
-| Area | What it does |
-|---|---|
-| Dashboard | Daily progress, quick access, today's tasks, next event, habits, goals, finance summary, weekly chart |
-| Tasks | Lists with filters (today, overdue, done), checklists, reminders |
-| Calendar | Jalali and Gregorian month grid, events with reminders and recurrence |
-| Habits | Daily check-ins, streaks, completion rate |
-| Goals | Goals with milestones and progress |
-| Finance | Transactions, budgets, balance, income and expense in Toman |
-| Notes, Journal, Projects, Learning | Personal knowledge and planning modules |
-| Assistant | Built-in AI chat |
-| Profile | Name and bio, shown in the dashboard greeting |
-| Settings | Language, currency, calendar, theme, backup and restore |
+- Simple and advanced UI modes with first-run onboarding and replayable tutorials
+- Dashboard, tasks, reminders, Jalali/Gregorian calendar, habits and goals
+- Simple and advanced finance, budgets, savings and debt tracking in Toman
+- Fitness logging, quick workouts, weekly totals and streak-oriented achievements
+- Notes, journal, projects, learning and analytics
+- Profile with live badges and accessibility/performance controls
+- Theme accents (purple, blue, green, gold), glass strength, larger text, reduced motion and battery saver
+- Persian offline speech recognition using the Apache-2.0 Vosk mobile model
+- Assistant actions with confirmation for income/expense, workouts, tasks/reminders, events and goals
+- Android launcher shortcuts for assistant, tasks, finance and fitness
 
-## Project structure
+## Design and performance
 
-```
-app/src/main/java/com/nexora/app/
-  data/        Room database, DAOs, repositories, DataStore settings
-  design/      Theme, LiquidGlass material, shared components, premium screen parts
-  ui/          Screens and navigation (AppNav)
-  util/        Date, Jalali calendar and number formatting (Time.kt)
-NEXORA/
-  GLISSE_VENDORING.md   How the Glisse reference is used
-  vendor/glisse         Glisse source as a pinned Git submodule (reference only)
-```
+Liquid Glass is implemented in Compose. List cards avoid expensive shadows; strong glass is reserved for floating chrome. Users can reduce motion, lower glass intensity or enable battery saver without losing the glass visual language.
 
-Glisse is a React/TypeScript library. It is kept only as a design reference; NEXORA implements the same visual language natively in Compose. See `NEXORA/GLISSE_VENDORING.md` and `AGENTS.md`.
+Glisse is a React/TypeScript reference and is not bundled into the Android runtime. See `NEXORA/GLISSE_VENDORING.md`, `NEXORA/vendor/glisse` and `AGENTS.md`.
 
 ## Build
 
-Requirements: JDK 17 and the Android SDK (platform 34).
+Requirements: JDK 17 and Android SDK 34.
 
 ```bash
 git clone --recurse-submodules https://github.com/mahdiata1390-droid/Apps.git
 cd Apps
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
+./gradlew assembleDebug testDebugUnitTest
 ```
 
-The debug build installs as `com.nexora.app.debug`, so it can sit next to the store version.
+The build downloads pinned Vazirmatn font files and the Persian Vosk model, then bundles them into the APK. The debug package is `com.nexora.app.debug`; the optimized test package is `com.nexora.app.fast`.
 
-## Continuous integration
+## CI outputs
 
-| Workflow | Trigger | Output |
-|---|---|---|
-| `Build APK` (`build-apk.yml`) | Every push to `main`, or manual | Debug APK artifact `Apps-debug-apk` plus unit test reports |
-| `Release (signed)` (`release.yml`) | Manual run, or pushing a tag like `v1.2.3` | Signed release APK `NEXORA-release-apk` and AAB `NEXORA-release-aab` |
+- `Build APK`: debug APK, optimized fast APK and test reports on every push to `main`
+- `Release (signed)`: signed APK and AAB after unit tests and release lint pass
 
-## Signed release for Myket
+## Myket signing
 
-The release workflow refuses to build if signing secrets are missing, and it fails if the APK ends up signed with the debug key. Add these in **Settings > Secrets and variables > Actions > New repository secret**:
+Create these GitHub Actions secrets:
 
-| Secret | Value |
-|---|---|
-| `KEYSTORE_BASE64` | Your `.jks` or `.keystore` file encoded as base64 |
-| `KEYSTORE_PASSWORD` | Keystore password |
-| `KEY_ALIAS` | Key alias |
-| `KEY_PASSWORD` | Key password |
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
 
-Encode the keystore:
+Run **Actions → Release (signed)**. The workflow refuses missing keys, rejects Android Debug signatures and uploads both APK and AAB. Keep the same keystore for every update.
 
-```bash
-base64 -w 0 release.keystore      # Linux
-base64 -i release.keystore        # macOS
-```
+For local release builds, create an ignored `keystore.properties`:
 
-Then open **Actions > Release (signed) > Run workflow**. Download the APK or AAB from the run's Artifacts.
-
-Keep the same keystore forever. Updates signed with a different key cannot be installed over the existing app, and Myket will reject them. Never commit the keystore or `keystore.properties`; both are in `.gitignore`.
-
-For local release builds, create `keystore.properties` in the project root:
-
-```
+```properties
 storeFile=release.keystore
 storePassword=...
 keyAlias=...
 keyPassword=...
 ```
 
+## Quality checks
+
+- Unit tests cover Jalali conversion and assistant command parsing.
+- Instrumented Room migration tests validate upgrades through database version 3.
+- The release workflow runs unit tests and `lintRelease` before signing.
+- An in-app crash report can be copied after a fatal error.
+
 ## Versioning
 
-Bump `versionCode` and `versionName` in `app/build.gradle.kts` before every store upload. `versionCode` must always increase.
+Increment both `versionCode` and `versionName` in `app/build.gradle.kts` before every Myket upload. Never reuse a version code.
 
-## License and attribution
+## Licensing
 
-Glisse is MIT licensed by its authors; its license is kept inside the submodule.
+Glisse remains under its upstream MIT license in the submodule. Vazirmatn and Vosk assets retain their upstream licences and attributions.
