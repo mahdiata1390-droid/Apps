@@ -39,22 +39,26 @@ fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
         animationSpec = spring(dampingRatio = .72f, stiffness = 520f),
         label = "nexora-press",
     )
-    graphicsLayer { scaleX = scale; scaleY = scale }
+    Modifier
+        .graphicsLayer { scaleX = scale; scaleY = scale }
         .clickable(interactionSource = source, indication = null, onClick = onClick)
 }
 
 fun Modifier.staggeredReveal(index: Int = 0, enabled: Boolean = true): Modifier = composed {
-    if (!enabled) return@composed this
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(index) {
-        delay(index.coerceIn(0, 8) * 38L)
-        progress.animateTo(1f, spring(dampingRatio = .84f, stiffness = 310f))
-    }
-    graphicsLayer {
-        alpha = progress.value
-        translationY = (1f - progress.value) * 28f
-        scaleX = .985f + progress.value * .015f
-        scaleY = .985f + progress.value * .015f
+    if (!enabled) {
+        Modifier
+    } else {
+        val progress = remember { Animatable(0f) }
+        LaunchedEffect(index) {
+            delay(index.coerceIn(0, 8) * 38L)
+            progress.animateTo(1f, spring(dampingRatio = .84f, stiffness = 310f))
+        }
+        Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * 28f
+            scaleX = .985f + progress.value * .015f
+            scaleY = .985f + progress.value * .015f
+        }
     }
 }
 
