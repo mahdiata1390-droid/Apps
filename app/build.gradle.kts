@@ -59,6 +59,34 @@ android {
     }
 }
 
+fun downloadWithRetry(url: String, destination: File, attempts: Int = 4) {
+    var lastError: Exception? = null
+    repeat(attempts) { index ->
+        try {
+            destination.parentFile?.mkdirs()
+            val temporary = File(destination.parentFile, "${destination.name}.part")
+            temporary.delete()
+            val connection = URI(url).toURL().openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 180_000
+                setRequestProperty("User-Agent", "NEXORA-Android-Build")
+            }
+            connection.getInputStream().buffered().use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(temporary.length() > 0L) { "Downloaded file is empty: $url" }
+            if (destination.exists()) destination.delete()
+            check(temporary.renameTo(destination)) { "Could not move downloaded file to ${destination.path}" }
+            return
+        } catch (error: Exception) {
+            lastError = error
+            destination.delete()
+            if (index < attempts - 1) Thread.sleep((index + 1L) * 4_000L)
+        }
+    }
+    throw GradleException("Download failed after $attempts attempts: $url", lastError)
+}
+
 val downloadPremiumAssets by tasks.registering {
     group = "nexora"; description = "Downloads the official bundled Vazirmatn font files."
     val fontDir = layout.projectDirectory.dir("src/main/res/font"); outputs.dir(fontDir)
@@ -67,7 +95,7 @@ val downloadPremiumAssets by tasks.registering {
         val commit = "6e553e33489a8f9dfaccc76860a2e3f3c1e66de7"
         mapOf("vazirmatn_regular.ttf" to "Vazirmatn-Regular.ttf", "vazirmatn_medium.ttf" to "Vazirmatn-Medium.ttf", "vazirmatn_semibold.ttf" to "Vazirmatn-SemiBold.ttf", "vazirmatn_bold.ttf" to "Vazirmatn-Bold.ttf", "vazirmatn_extrabold.ttf" to "Vazirmatn-ExtraBold.ttf").forEach { (local, remote) ->
             val out = fontDir.file(local).asFile
-            if (!out.exists() || out.length() < 100_000) URI("https://raw.githubusercontent.com/rastikerdar/vazirmatn/$commit/fonts/ttf/$remote").toURL().openStream().use { input -> out.outputStream().use { input.copyTo(it) } }
+            if (!out.exists() || out.length() < 100_000) downloadWithRetry("https://raw.githubusercontent.com/rastikerdar/vazirmatn/$commit/fonts/ttf/$remote", out)
         }
     }
 }
@@ -82,7 +110,7 @@ val downloadPersianVoiceModel by tasks.registering {
         if (marker.exists() && target.walkTopDown().filter { it.isFile }.sumOf { it.length() } > 45_000_000L) return@doLast
         target.deleteRecursively(); target.mkdirs()
         val archive = temporaryDir.resolve("vosk-model-small-fa-0.42.zip")
-        URI("https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip").toURL().openStream().use { input -> archive.outputStream().buffered().use { input.copyTo(it) } }
+        downloadWithRetry("https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip", archive)
         ZipFile(archive).use { zip ->
             val prefix = "vosk-model-small-fa-0.42/"
             zip.entries().asSequence().forEach { entry ->
