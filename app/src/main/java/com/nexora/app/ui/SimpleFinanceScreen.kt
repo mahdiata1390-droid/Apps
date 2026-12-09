@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.MaterialTheme
@@ -31,11 +32,13 @@ import com.nexora.app.data.db.FinanceType
 import com.nexora.app.data.db.TransactionEntity
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.CircleIconButton
+import com.nexora.app.design.EmptyCard
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.PremiumHeroCard
 import com.nexora.app.design.PremiumMetric
+import com.nexora.app.design.SectionHeader
 import com.nexora.app.domain.Analytics
 import kotlinx.coroutines.launch
 
@@ -50,6 +53,9 @@ fun SimpleFinanceScreen(container: AppContainer, settings: AppSettings, onBack: 
     val monthStart = Dates.startOfMonth(now)
     val summary = remember(transactions, monthStart, settings.currency) {
         Analytics.financeSummary(transactions, monthStart, Dates.addMonths(monthStart, 1) - 1, settings.currency)
+    }
+    val recent = remember(transactions, settings.currency) {
+        transactions.filter { it.currency == settings.currency }.sortedByDescending { it.date }.take(8)
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -100,6 +106,42 @@ fun SimpleFinanceScreen(container: AppContainer, settings: AppSettings, onBack: 
                         color = c.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+            }
+            item("recent-title") {
+                SectionHeader(if (fa) "آخرین فعالیت‌ها" else "Recent activity")
+            }
+            if (recent.isEmpty()) {
+                item("recent-empty") {
+                    EmptyCard(
+                        icon = Icons.Outlined.ReceiptLong,
+                        title = if (fa) "هنوز چیزی ثبت نشده" else "Nothing recorded yet",
+                        subtitle = if (fa) "اولین درآمد یا خرج را با دکمه‌های بالا ثبت کن." else "Add your first income or expense with the buttons above.",
+                        actionLabel = if (fa) "ثبت خرج" else "Add expense",
+                        onAction = { editorType = FinanceType.EXPENSE.name },
+                    )
+                }
+            } else {
+                items(recent, key = { "simple-transaction-${it.id}" }) { transaction ->
+                    val income = transaction.type == FinanceType.INCOME.name
+                    GlassCard(Modifier.fillMaxWidth(), padding = 13.dp, glow = if (income) c.success else c.danger) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    transaction.note.ifBlank { transaction.category.ifBlank { if (income) { if (fa) "درآمد" else "Income" } else { if (fa) "خرج" else "Expense" } } },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = c.textPrimary,
+                                    maxLines = 1,
+                                )
+                                Text(Fmt.date(transaction.date, fa, includeYear = false), style = MaterialTheme.typography.labelSmall, color = c.textMuted)
+                            }
+                            Text(
+                                (if (income) "+ " else "− ") + Fmt.money(transaction.amount, transaction.currency, fa),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (income) c.success else c.danger,
+                            )
+                        }
+                    }
                 }
             }
         }
