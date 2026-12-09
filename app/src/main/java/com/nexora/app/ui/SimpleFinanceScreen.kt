@@ -32,7 +32,6 @@ import com.nexora.app.data.db.FinanceType
 import com.nexora.app.data.db.TransactionEntity
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.CircleIconButton
-import com.nexora.app.design.EmptyCard
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
