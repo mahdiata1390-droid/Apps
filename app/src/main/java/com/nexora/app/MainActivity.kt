@@ -1,6 +1,7 @@
 package com.nexora.app
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -35,13 +36,16 @@ import com.nexora.app.i18n.EnStrings
 import com.nexora.app.i18n.FaStrings
 import com.nexora.app.i18n.LocalStrings
 import com.nexora.app.ui.NexoraRoot
+import com.nexora.app.ui.Route
 
 class MainActivity : ComponentActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var requestedRoute by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedRoute = routeFromIntent(intent)
         val app = application as NexoraApp
         app.rescheduleAllReminders()
         if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -61,11 +65,30 @@ class MainActivity : ComponentActivity() {
                     LocalStrings provides strings,
                     LocalLayoutDirection provides if (settings.persian) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
-                    NexoraRoot(app.container, settings)
+                    NexoraRoot(
+                        container = app.container,
+                        settings = settings,
+                        requestedRoute = requestedRoute,
+                        onRouteConsumed = { requestedRoute = null },
+                    )
                     CrashReportDialog(previousCrash, settings.persian) { CrashReporter.clear(this@MainActivity) }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedRoute = routeFromIntent(intent)
+    }
+
+    private fun routeFromIntent(intent: Intent?): String? = when (intent?.data?.host) {
+        "assistant" -> Route.ASSISTANT
+        "tasks" -> Route.TASKS
+        "finance" -> Route.FINANCE
+        "fitness" -> Route.FITNESS
+        else -> null
     }
 }
 
