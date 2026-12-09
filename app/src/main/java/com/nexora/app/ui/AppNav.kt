@@ -76,7 +76,12 @@ private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun NexoraRoot(container: AppContainer, settings: AppSettings) {
+fun NexoraRoot(
+    container: AppContainer,
+    settings: AppSettings,
+    requestedRoute: String? = null,
+    onRouteConsumed: () -> Unit = {},
+) {
     if (!settings.onboardingDone || settings.shouldShowTutorial) {
         CompositionLocalProvider(LocalAppContainer provides container, LocalReduceMotion provides settings.reduceMotion) { OnboardingScreen(container, settings) }
         return
@@ -88,6 +93,17 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     val feedback = rememberNexoraFeedback(settings.hapticsEnabled, settings.soundEnabled)
     var burstKey by remember { mutableIntStateOf(0) }
     val goBack: () -> Unit = remember(nav) { { nav.popBackStack(); Unit } }
+
+    LaunchedEffect(requestedRoute, settings.onboardingDone) {
+        val destination = requestedRoute ?: return@LaunchedEffect
+        if (destination in setOf(Route.ASSISTANT, Route.TASKS, Route.FINANCE, Route.FITNESS)) {
+            nav.navigate(destination) {
+                launchSingleTop = true
+                if (destination in MainRoutes) popUpTo(Route.DASHBOARD) { saveState = true }
+            }
+        }
+        onRouteConsumed()
+    }
 
     LaunchedEffect(container) {
         var lastDone = -1
