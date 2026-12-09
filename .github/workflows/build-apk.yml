@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
 
     steps:
       - name: Checkout
@@ -37,7 +37,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/gradle-wrapper.properties') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle/libs.versions.toml') }}
           restore-keys: |
             gradle-${{ runner.os }}-
 
@@ -47,12 +47,24 @@ jobs:
       - name: Local Gradle properties
         run: printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      - name: Build debug APK with diagnostics
+      - name: Build debug APK with diagnostics and network retries
         id: debug_build
         continue-on-error: true
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee build-debug.log
+          : > build-debug.log
+          for attempt in 1 2 3 4; do
+            echo "===== Gradle build attempt ${attempt}/4 =====" | tee -a build-debug.log
+            if ./gradlew assembleDebug --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee -a build-debug.log; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Build attempt ${attempt} failed; waiting ${delay}s before retry..." | tee -a build-debug.log
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Publish exact build failure
         if: steps.debug_build.outcome == 'failure'
@@ -70,14 +82,14 @@ jobs:
           patterns = (
               r'^e: ', r'error:', r'FAILURE:', r'\* What went wrong:',
               r'Execution failed for task', r'Could not resolve', r'Download failed',
-              r'Unresolved reference', r'Argument type mismatch', r'No value passed'
+              r'Unresolved reference', r'Argument type mismatch', r'No value passed',
+              r'Too Many Requests', r'status code 429'
           )
           for i, line in enumerate(lines):
               if any(re.search(p, line, re.I) for p in patterns):
                   selected.extend(lines[max(0, i-2):min(len(lines), i+6)])
           if not selected:
               selected = lines[-160:]
-          # De-duplicate while preserving order and keep issue body bounded.
           out=[]
           for line in selected:
               if not out or line != out[-1]: out.append(line)
@@ -114,10 +126,17 @@ jobs:
         id: fast
         continue-on-error: true
         run: |
-          ./gradlew assembleStaging --stacktrace --no-daemon --no-configuration-cache
-          APK=$(find app/build/outputs/apk/staging -name '*.apk' -print -quit)
-          echo "path=$APK" >> "$GITHUB_OUTPUT"
-          ls -l "$APK"
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew assembleStaging --stacktrace --no-daemon --no-configuration-cache; then
+              APK=$(find app/build/outputs/apk/staging -name '*.apk' -print -quit)
+              echo "path=$APK" >> "$GITHUB_OUTPUT"
+              ls -l "$APK"
+              exit 0
+            fi
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Upload fast APK
         if: steps.fast.outcome == 'success'
