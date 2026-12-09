@@ -59,10 +59,26 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
     val calories = week.sumOf { it.calories }
     val fa = settings.persian
 
+    fun quickWorkout(title: String, type: WorkoutType, duration: Int) {
+        scope.launch {
+            container.workouts.save(
+                WorkoutEntity(
+                    title = title,
+                    type = type.name,
+                    minutes = duration,
+                    calories = WorkoutMath.estimateCalories(type.name, duration),
+                    note = if (fa) "ثبت سریع در حالت ساده" else "Quick log from simple mode",
+                ),
+            )
+        }
+    }
+
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageHeader(
             title = if (fa) "ورزش" else "Fitness",
-            subtitle = if (fa) "برنامه و سابقه تمرین" else "Plan and track workouts",
+            subtitle = if (settings.simpleMode) {
+                if (fa) "تمرین را با یک لمس ثبت کن" else "Log a workout with one tap"
+            } else if (fa) "برنامه و سابقه تمرین" else "Plan and track workouts",
             onBack = onBack,
         ) {
             CircleIconButton(Icons.Outlined.Add, { editor = true }, size = 42.dp, tint = c.primary)
@@ -87,21 +103,40 @@ fun FitnessScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                     },
                 )
             }
+            if (settings.simpleMode) {
+                item(key = "quick-workouts") {
+                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(1), glow = c.primary) {
+                        Text(if (fa) "ثبت سریع" else "Quick workout", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                        Spacer(Modifier.height(10.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            GlassCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = { quickWorkout(if (fa) "پیاده‌روی" else "Walk", WorkoutType.WALK, 10) }) {
+                                Text(if (fa) "پیاده‌روی سبک · ۱۰ دقیقه" else "Easy walk · 10 minutes", color = c.textPrimary)
+                            }
+                            GlassCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = { quickWorkout(if (fa) "دویدن" else "Run", WorkoutType.CARDIO, 20) }) {
+                                Text(if (fa) "دویدن · ۲۰ دقیقه" else "Run · 20 minutes", color = c.textPrimary)
+                            }
+                            GlassCard(Modifier.fillMaxWidth(), padding = 12.dp, onClick = { quickWorkout(if (fa) "تمرین قدرتی" else "Strength", WorkoutType.STRENGTH, 30) }) {
+                                Text(if (fa) "تمرین قدرتی · ۳۰ دقیقه" else "Strength · 30 minutes", color = c.textPrimary)
+                            }
+                        }
+                    }
+                }
+            }
             if (workouts.isEmpty()) {
                 item(key = "empty") {
-                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(1), glow = c.info) {
+                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(if (settings.simpleMode) 2 else 1), glow = c.info) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Outlined.DirectionsRun, null, tint = c.info, modifier = Modifier.size(40.dp))
                             Spacer(Modifier.height(12.dp))
                             Text(if (fa) "هنوز تمرینی ثبت نشده" else "No workouts yet", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
                             Spacer(Modifier.height(6.dp))
-                            Text(if (fa) "با دکمه بالا اولین تمرینت را ثبت کن." else "Use the add button to log your first workout.", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
+                            Text(if (fa) "از ثبت سریع استفاده کن یا دکمه افزودن را بزن." else "Use quick workout or tap the add button.", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
                         }
                     }
                 }
             } else {
                 itemsIndexed(workouts, key = { _, workout -> workout.id }) { index, workout ->
-                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(index + 1), glow = c.info) {
+                    GlassCard(Modifier.fillMaxWidth().staggeredReveal(index + if (settings.simpleMode) 2 else 1), glow = c.info) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.DirectionsRun, null, tint = c.info, modifier = Modifier.size(28.dp))
                             Spacer(Modifier.size(12.dp))
