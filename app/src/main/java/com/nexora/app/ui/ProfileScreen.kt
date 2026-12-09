@@ -72,6 +72,12 @@ fun ProfileScreen(container: AppContainer, settings: AppSettings, onBack: () -> 
                     { enabled -> scope.launch { container.settings.changeUiMode(if (enabled) UiMode.SIMPLE else UiMode.ADVANCED) } },
                     subtitle = if (settings.persian) "رابط خلوت‌تر بدون پاک‌شدن اطلاعات" else "A clearer interface without deleting data"
                 )
+                NexoraSwitchRow(
+                    if (settings.persian) "کاهش حرکت" else "Reduce motion",
+                    settings.reduceMotion,
+                    { enabled -> scope.launch { container.settings.setReduceMotion(enabled) } },
+                    subtitle = if (settings.persian) "انیمیشن‌ها کمتر می‌شوند؛ افکت شیشه‌ای حفظ می‌شود" else "Uses fewer animations while keeping glass effects"
+                )
                 Spacer(Modifier.height(12.dp))
                 NexoraButton(
                     if (settings.persian) "نمایش دوباره آموزش" else "Replay tutorial",
