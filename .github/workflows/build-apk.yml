@@ -5,6 +5,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -43,10 +47,49 @@ jobs:
       - name: Local Gradle properties
         run: printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace --no-daemon --no-configuration-cache
+      - name: Build debug APK with diagnostics
+        id: debug_build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee build-debug.log
+
+      - name: Publish exact build failure
+        if: steps.debug_build.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          text = Path('build-debug.log').read_text(errors='replace')
+          lines = text.splitlines()
+          selected = []
+          patterns = (
+              r'^e: ', r'error:', r'FAILURE:', r'\* What went wrong:',
+              r'Execution failed for task', r'Could not resolve', r'Download failed',
+              r'Unresolved reference', r'Argument type mismatch', r'No value passed'
+          )
+          for i, line in enumerate(lines):
+              if any(re.search(p, line, re.I) for p in patterns):
+                  selected.extend(lines[max(0, i-2):min(len(lines), i+6)])
+          if not selected:
+              selected = lines[-160:]
+          # De-duplicate while preserving order and keep issue body bounded.
+          out=[]
+          for line in selected:
+              if not out or line != out[-1]: out.append(line)
+          detail='\n'.join(out)[-45000:]
+          body = f"Automated diagnostics for `{os.environ['SHA']}`.\n\nRun: {os.environ['RUN_URL']}\n\n```text\n{detail}\n```"
+          Path('build-issue.md').write_text(body)
+          PY
+          gh issue create --title "Build failure diagnostics ${SHA:0:8}" --body-file build-issue.md --label build-failure || gh issue create --title "Build failure diagnostics ${SHA:0:8}" --body-file build-issue.md
+          exit 1
 
       - name: Locate debug APK
+        if: steps.debug_build.outcome == 'success'
         id: apk
         run: |
           APK=$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)
@@ -59,15 +102,15 @@ jobs:
           ls -l "$APK"
 
       - name: Upload debug APK
+        if: steps.debug_build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Apps-debug-apk
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
 
-      # Smooth build for real-phone testing: not debuggable, baseline profile applied.
-      # Separate step with continue-on-error so a problem here never blocks the debug APK.
       - name: Build fast (non-debuggable) APK
+        if: steps.debug_build.outcome == 'success'
         id: fast
         continue-on-error: true
         run: |
@@ -85,6 +128,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Unit tests
+        if: steps.debug_build.outcome == 'success'
         continue-on-error: true
         run: ./gradlew testDebugUnitTest --stacktrace --no-daemon --no-configuration-cache
 
