@@ -59,6 +59,7 @@ import com.nexora.app.core.rememberNexoraFeedback
 import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.LocalPageBack
+import com.nexora.app.design.LocalReduceMotion
 import com.nexora.app.design.NexoraRadii
 import com.nexora.app.design.NexoraSizes
 import com.nexora.app.design.NexoraSpacing
@@ -77,7 +78,7 @@ private fun WithBack(onBack: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 fun NexoraRoot(container: AppContainer, settings: AppSettings) {
     if (!settings.onboardingDone || settings.shouldShowTutorial) {
-        CompositionLocalProvider(LocalAppContainer provides container) { OnboardingScreen(container, settings) }
+        CompositionLocalProvider(LocalAppContainer provides container, LocalReduceMotion provides settings.reduceMotion) { OnboardingScreen(container, settings) }
         return
     }
 
@@ -104,7 +105,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
         }
     }
 
-    CompositionLocalProvider(LocalAppContainer provides container) {
+    CompositionLocalProvider(LocalAppContainer provides container, LocalReduceMotion provides settings.reduceMotion) {
         PremiumNebulaBackground(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize()) {
                 NavHost(navController = nav, startDestination = Route.DASHBOARD, modifier = Modifier.fillMaxSize()) {
@@ -133,7 +134,7 @@ fun NexoraRoot(container: AppContainer, settings: AppSettings) {
                     composable(Route.SEARCH) { SearchScreen(container, settings, onOpen = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
                 }
                 if (route != null && route in MainRoutes) NexoraBottomBar(route, nav, feedback, Modifier.align(Alignment.BottomCenter))
-                if (burstKey > 0) key(burstKey) { CelebrationBurst(Modifier.align(Alignment.Center).size(240.dp)) }
+                if (burstKey > 0 && !settings.reduceMotion) key(burstKey) { CelebrationBurst(Modifier.align(Alignment.Center).size(240.dp)) }
             }
         }
     }
@@ -198,6 +199,7 @@ private fun BarTab(tab: Tab, selected: Boolean, modifier: Modifier, onClick: () 
 @Composable
 private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
+    val reduceMotion = LocalReduceMotion.current
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.nexora_orb))
     Box(
         Modifier
@@ -209,7 +211,7 @@ private fun AiOrb(label: String, playKey: String, onClick: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        key(playKey) {
+        if (!reduceMotion) key(playKey) {
             val progress by animateLottieCompositionAsState(composition, iterations = 1)
             LottieAnimation(composition = composition, progress = { progress }, modifier = Modifier.size(NexoraSizes.assistantOrb).alpha(.45f))
         }

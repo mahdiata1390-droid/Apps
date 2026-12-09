@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
@@ -30,12 +31,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
+val LocalReduceMotion = staticCompositionLocalOf { false }
+
 /** Native motion primitives. They keep effects intact and avoid per-frame allocations. */
 fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
+    val reduceMotion = LocalReduceMotion.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) .965f else 1f,
+        targetValue = if (!reduceMotion && pressed) .965f else 1f,
         animationSpec = spring(dampingRatio = .72f, stiffness = 520f),
         label = "nexora-press",
     )
@@ -45,7 +49,8 @@ fun Modifier.pressScale(onClick: () -> Unit): Modifier = composed {
 }
 
 fun Modifier.staggeredReveal(index: Int = 0, enabled: Boolean = true): Modifier = composed {
-    if (!enabled) {
+    val animate = enabled && !LocalReduceMotion.current
+    if (!animate) {
         Modifier
     } else {
         val progress = remember { Animatable(0f) }
@@ -70,9 +75,10 @@ fun TypewriterText(
     style: TextStyle = LocalTextStyle.current,
     enabled: Boolean = true,
 ) {
-    val shown = remember(text) { mutableIntStateOf(if (enabled) 0 else text.length) }
-    LaunchedEffect(text, enabled) {
-        if (!enabled) {
+    val animate = enabled && !LocalReduceMotion.current
+    val shown = remember(text, animate) { mutableIntStateOf(if (animate) 0 else text.length) }
+    LaunchedEffect(text, animate) {
+        if (!animate) {
             shown.intValue = text.length
             return@LaunchedEffect
         }
@@ -88,6 +94,13 @@ fun TypewriterText(
 @Composable
 fun TypingIndicator(modifier: Modifier = Modifier) {
     val c = LocalNexoraColors.current
+    val reduceMotion = LocalReduceMotion.current
+    if (reduceMotion) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(3) { Box(Modifier.size(6.dp).background(c.primary, CircleShape)) }
+        }
+        return
+    }
     val phase = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         while (true) {
