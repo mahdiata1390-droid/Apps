@@ -23,6 +23,8 @@ data class AssistantAction(
     val drafts: List<com.nexora.app.domain.TaskDraft> = emptyList(),
     val transactions: List<TransactionDraft> = emptyList(),
     val workouts: List<WorkoutDraft> = emptyList(),
+    val events: List<EventDraft> = emptyList(),
+    val goals: List<GoalDraft> = emptyList(),
 )
 
 data class AssistantReply(val text: String, val actions: List<AssistantAction> = emptyList(), val fromCloud: Boolean = false, val error: Boolean = false)
@@ -40,4 +42,6 @@ object ActionKind {
     const val RESCHEDULE_OVERDUE = "RESCHEDULE_OVERDUE"
     const val ADD_TRANSACTION = "ADD_TRANSACTION"
     const val ADD_WORKOUT = "ADD_WORKOUT"
+    const val ADD_EVENT = "ADD_EVENT"
+    const val ADD_GOAL = "ADD_GOAL"
 }
