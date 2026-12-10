@@ -52,6 +52,7 @@ import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.ConfirmDialog
 import com.nexora.app.design.GlassCard
+import com.nexora.app.design.GoalJourneyCard
 import com.nexora.app.design.IconAction
 import com.nexora.app.design.IconTextButton
 import com.nexora.app.design.LocalNexoraColors
@@ -137,62 +138,22 @@ fun GoalsScreen(container: AppContainer, settings: AppSettings, onOpenGoal: (Lon
                 }
             } else {
                 items(filtered, key = { it.id }) { goal ->
-                    val goalMilestones = milestonesByGoal[goal.id].orEmpty()
-                    val goalDone = goalMilestones.count { it.done }
-                    val progress = if (goalMilestones.isEmpty()) 0f else goalDone.toFloat() / goalMilestones.size
-                    val accent = if (goal.completed) c.success else c.warning
-                    GlassCard(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        glow = accent,
-                        onClick = { onOpenGoal(goal.id) }
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(accent.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Outlined.Flag, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    goal.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = c.textPrimary,
-                                    textDecoration = if (goal.completed) TextDecoration.LineThrough else null,
-                                    maxLines = 1
-                                )
-                                if (goal.description.isNotBlank()) {
-                                    Text(goal.description, style = MaterialTheme.typography.labelSmall, color = c.textMuted, maxLines = 1)
-                                }
-                            }
-                            Pill(
-                                if (goal.term == GoalTerm.LONG.name) s.longTerm else s.shortTerm,
-                                accent
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        NexoraProgressBar(progress, color = accent)
-                        Spacer(Modifier.height(6.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(
-                                "$goalDone/${goalMilestones.size} ${s.milestones}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.textMuted
-                            )
-                            goal.targetDate?.let {
-                                Text(
-                                    "${Fmt.date(it, persian, false)} · ${Dates.daysBetween(Dates.now(), it)} ${s.daysLeftShort}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = c.textMuted
-                                )
-                            }
-                        }
-                    }
-                }
+          val goalMilestones = milestonesByGoal[goal.id].orEmpty()
+          val goalDone = goalMilestones.count { it.done }
+          val targetLabel = goal.targetDate?.let {
+              "${Fmt.date(it, persian, false)} · ${Dates.daysBetween(Dates.now(), it)} ${s.daysLeftShort}"
+          }
+          GoalJourneyCard(
+              title = goal.title,
+              description = goal.description,
+              completedMilestones = goalDone,
+              totalMilestones = goalMilestones.size,
+              targetLabel = targetLabel,
+              completed = goal.completed,
+              onClick = { onOpenGoal(goal.id) },
+              modifier = Modifier.padding(horizontal = 16.dp),
+          )
+      }
             }
         }
     }
