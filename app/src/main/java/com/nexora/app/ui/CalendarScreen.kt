@@ -49,12 +49,13 @@ import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.ConfirmDialog
+import com.nexora.app.design.DailyAgendaTimeline
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.InfoBanner
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.MonthGrid
-import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.NexoraSwitchRow
+import com.nexora.app.design.NexoraTextField
 import com.nexora.app.design.Pill
 import com.nexora.app.design.PremiumHeroCard
 import com.nexora.app.design.PremiumMetric
@@ -174,8 +175,22 @@ fun CalendarScreen(container: AppContainer, settings: AppSettings) {
             if (rangeEvents.isEmpty()) {
                 item(key = "empty") {
                     EmptyCard(Icons.Outlined.Event, s.noEvents, s.noEventsDesc, s.addFirstEvent) {
-                        editing = null; showEditor = true
+                        editing = null
+                        showEditor = true
                     }
+                }
+            } else if (view == CalView.DAY) {
+                item(key = "day-timeline-${Dates.startOfDay(selected)}") {
+                    DailyAgendaTimeline(
+                        events = rangeEvents,
+                        persian = persian,
+                        modifier = Modifier.fillMaxWidth(),
+                        onEventClick = { event ->
+                            selected = Dates.startOfDay(event.startAt)
+                            editing = event
+                            showEditor = true
+                        }
+                    )
                 }
             } else {
                 items(rangeEvents, key = { it.id }) { event ->
