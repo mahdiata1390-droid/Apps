@@ -114,7 +114,11 @@ private fun AgendaEventCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        listOf(tint.copy(alpha = .20f), c.surface.copy(alpha = .94f), c.surfaceAlt.copy(alpha = .86f))
+                        listOf(
+                            tint.copy(alpha = .20f),
+                            c.surface.copy(alpha = .94f),
+                            c.surfaceHigh.copy(alpha = .86f),
+                        )
                     ),
                     shape,
                 )
