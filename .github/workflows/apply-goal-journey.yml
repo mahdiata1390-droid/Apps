@@ -1,0 +1,54 @@
+name: Apply goal journey integration
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-goal-journey.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Integrate journey cards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/nexora/app/ui/GoalsScreen.kt')
+          s = p.read_text()
+          if 'import com.nexora.app.design.GoalJourneyCard' not in s:
+              s = s.replace('import com.nexora.app.design.GlassCard\n', 'import com.nexora.app.design.GlassCard\nimport com.nexora.app.design.GoalJourneyCard\n')
+          anchor = '                items(filtered, key = { it.id }) { goal ->\n'
+          start = s.index(anchor) + len(anchor)
+          end_marker = '                }\n            }\n        }\n    }\n\n    if (showEditor)'
+          end = s.index(end_marker, start)
+          replacement = '''                    val goalMilestones = milestonesByGoal[goal.id].orEmpty()
+                    val goalDone = goalMilestones.count { it.done }
+                    val targetLabel = goal.targetDate?.let {
+                        "${Fmt.date(it, persian, false)} · ${Dates.daysBetween(Dates.now(), it)} ${s.daysLeftShort}"
+                    }
+                    GoalJourneyCard(
+                        title = goal.title,
+                        description = goal.description,
+                        completedMilestones = goalDone,
+                        totalMilestones = goalMilestones.size,
+                        targetLabel = targetLabel,
+                        completed = goal.completed,
+                        onClick = { onOpenGoal(goal.id) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+'''
+          s = s[:start] + replacement + s[end:]
+          p.write_text(s)
+          PY
+          rm .github/workflows/apply-goal-journey.yml
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add app/src/main/java/com/nexora/app/ui/GoalsScreen.kt .github/workflows/apply-goal-journey.yml
+          git commit -m "feat(goals): use journey cards in goals list"
+          git push origin main
