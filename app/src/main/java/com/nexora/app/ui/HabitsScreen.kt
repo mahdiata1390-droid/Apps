@@ -23,10 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +50,7 @@ import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.ConfirmDialog
 import com.nexora.app.design.GlassCard
+import com.nexora.app.design.HabitMomentumCard
 import com.nexora.app.design.HeatmapRow
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraProgressBar
@@ -129,51 +128,22 @@ fun HabitsScreen(container: AppContainer, settings: AppSettings) {
                     val stats = Habits.stats(habit, logs)
                     val isDone = habit.id in doneTodayIds
                     val color = runCatching { Color(android.graphics.Color.parseColor(habit.colorHex)) }.getOrDefault(c.primary)
-                    GlassCard(
-                        Modifier.fillMaxWidth(),
-                        glow = if (isDone) c.success else color,
-                        onClick = { editing = habit; showEditor = true }
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(46.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDone) c.success.copy(alpha = 0.22f) else color.copy(alpha = 0.14f))
-                                    .border(1.dp, (if (isDone) c.success else color).copy(alpha = 0.32f), CircleShape)
-                                    .clickable { scope.launch { container.habits.toggle(habit.id) } },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    if (isDone) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (isDone) c.success else color,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(habit.name, style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1)
-                                Spacer(Modifier.height(4.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Pill("${stats.currentStreak} ${s.habitStreakLabel}", c.warning)
-                                    Pill("${stats.weekDone}/${stats.weekTarget} ${s.thisWeek}", color)
-                                }
-                            }
-                            Text(
-                                "${(stats.completionRate * 100).toInt()}%",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isDone) c.success else c.textMuted
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        NexoraProgressBar(stats.completionRate, color = if (isDone) c.success else color)
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(s.last30Days, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
-                            Spacer(Modifier.width(8.dp))
-                            HeatmapRow(stats.last30.takeLast(13), cellSize = 15.dp, color = if (isDone) c.success else color)
-                        }
+                    HabitMomentumCard(
+                        title = habit.name,
+                        streak = stats.currentStreak,
+                        weekDone = stats.weekDone,
+                        weekTarget = stats.weekTarget,
+                        completion = stats.completionRate,
+                        completedToday = isDone,
+                        tint = color,
+                        onToggle = { scope.launch { container.habits.toggle(habit.id) } },
+                        onClick = { editing = habit; showEditor = true },
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.last30Days, style = MaterialTheme.typography.labelSmall, color = c.textMuted)
+                        Spacer(Modifier.width(8.dp))
+                        HeatmapRow(stats.last30.takeLast(13), cellSize = 15.dp, color = if (isDone) c.success else color)
                     }
                 }
             }
