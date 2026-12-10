@@ -179,29 +179,18 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
             contentPadding = PageBottomPadding,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // header
             item(key = "header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier
-                            .size(46.dp)
-                            .clip(CircleShape)
+                        Modifier.size(46.dp).clip(CircleShape)
                             .background(Brush.radialGradient(listOf(c.glow, c.primary, c.primaryDeep)))
                             .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
                             .clickable { onNavigate(Route.PROFILE) },
                         contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                    }
+                    ) { Icon(Icons.Outlined.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            greeting,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = c.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(greeting, style = MaterialTheme.typography.titleLarge, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(headerDate, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 1)
                     }
                     CircleIconButton(Icons.Outlined.Search, onClick = { onNavigate(Route.SEARCH) }, size = 42.dp)
@@ -210,14 +199,10 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            // focus today card (replaces generic hero)
             item(key = "focus") {
                 FocusTodayCard(
-                    title = if (persian) "تمرکز امروز" else "Today's focus",
-                    focusTask = focusTask,
-                    completed = doneToday,
-                    total = todaysTasks.size,
-                    overdue = overdue,
+                    title = if (persian) "تمرکز امروز" else "Today's focus", focusTask = focusTask,
+                    completed = doneToday, total = todaysTasks.size, overdue = overdue,
                     onClick = { onNavigate(Route.TASKS) },
                     completedLabel = if (persian) "انجام‌شده" else "Done",
                     remainingLabel = if (persian) "باقی‌مانده" else "Left",
@@ -227,7 +212,6 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 )
             }
 
-            // quick actions
             item(key = "quick-actions") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuickAction(if (persian) "وظایف" else "Tasks", Icons.Outlined.TaskAlt, c.primary, Modifier.weight(1f)) { onNavigate(Route.TASKS) }
@@ -237,219 +221,97 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
                 }
             }
 
-            // AI insight card
             item(key = "ai-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.glow, onClick = { onNavigate(Route.ASSISTANT) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.7f), c.primary.copy(alpha = 0.35f)))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Outlined.Psychology, contentDescription = null, tint = Color.White)
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(listOf(c.glow.copy(alpha = 0.7f), c.primary.copy(alpha = 0.35f)))), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Psychology, null, tint = Color.White)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                if (persian) "دستیار هوشمند" else "AI Assistant",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = c.textPrimary
-                            )
-                            Text(
-                                aiInsight,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.textMuted,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Text(if (persian) "دستیار هوشمند" else "AI Assistant", style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                            Text(aiInsight, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = c.glow)
+                        Icon(Icons.Outlined.AutoAwesome, null, tint = c.glow)
                     }
                 }
             }
 
-            // quick add
             item(key = "quick-add") {
                 GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Add, null, tint = c.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Box(Modifier.weight(1f)) {
-                            NexoraTextField(
-                                value = quickTitle,
-                                onValueChange = { quickTitle = it },
-                                label = if (persian) "افزودن کار سریع" else "Quick add task",
-                                singleLine = true
-                            )
-                        }
+                        Box(Modifier.weight(1f)) { NexoraTextField(quickTitle, { quickTitle = it }, if (persian) "افزودن کار سریع" else "Quick add task", singleLine = true) }
                         Spacer(Modifier.width(8.dp))
-                        Box(
-                            Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(c.primary, c.primaryDeep))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            IconTextButton(
-                                icon = Icons.Outlined.TaskAlt,
-                                text = "",
-                                onClick = {
-                                    val title = quickTitle.trim()
-                                    if (title.isNotEmpty()) {
-                                        quickTitle = ""
-                                        scope.launch { container.tasks.addQuick(title, todayStart + 12 * 3600_000L) }
-                                    }
-                                },
-                                tint = Color.White
-                            )
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(c.primary, c.primaryDeep))), contentAlignment = Alignment.Center) {
+                            IconTextButton(Icons.Outlined.TaskAlt, "", {
+                                val title = quickTitle.trim()
+                                if (title.isNotEmpty()) { quickTitle = ""; scope.launch { container.tasks.addQuick(title, todayStart + 12 * 3600_000L) } }
+                            }, tint = Color.White)
                         }
                     }
                 }
             }
 
-            // today tasks
             item(key = "tasks-header") { SectionHeader(if (persian) "کارهای امروز" else "Today's tasks", action = if (persian) "همه" else "All", onAction = { onNavigate(Route.TASKS) }) }
             if (todaysTasks.isEmpty()) {
-                item(key = "tasks-empty") {
-                    EmptyCard(
-                        icon = Icons.Outlined.TaskAlt,
-                        title = if (persian) "کاری برای امروز نداری" else "No tasks today",
-                        message = if (persian) "یک کار اضافه کن" else "Add your first task",
-                        actionLabel = if (persian) "افزودن" else "Add"
-                    ) { onNavigate(Route.TASKS) }
-                }
+                item(key = "tasks-empty") { EmptyCard(Icons.Outlined.TaskAlt, if (persian) "کاری برای امروز نداری" else "No tasks today", if (persian) "یک کار اضافه کن" else "Add your first task", actionLabel = if (persian) "افزودن" else "Add") { onNavigate(Route.TASKS) } }
             } else {
                 items(todaysTasks.take(if (simple) 3 else 5), key = { "task-${it.id}" }) { task ->
-                    TaskCard(
-                        task = task,
-                        persian = persian,
-                        onToggle = { scope.launch { container.tasks.setCompleted(task, !task.completed) } },
-                        onClick = { onNavigate(Route.TASKS) },
-                        showDelete = false
-                    )
+                    TaskCard(task, persian, { scope.launch { container.tasks.setCompleted(task, !task.completed) } }, { onNavigate(Route.TASKS) }, showDelete = false)
                 }
             }
 
-            // calendar
             item(key = "calendar-header") { SectionHeader(if (persian) "تقویم" else "Calendar", action = if (persian) "همه" else "All", onAction = { onNavigate(Route.CALENDAR) }) }
             item(key = "calendar-card") {
                 GlassCard(Modifier.fillMaxWidth(), glow = c.secondary, onClick = { onNavigate(Route.CALENDAR) }) {
-                    if (todayEvents.isEmpty()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Event, contentDescription = null, tint = c.textMuted)
-                            Spacer(Modifier.width(10.dp))
-                            Text(if (persian) "رویدادی برای امروز نداری" else "No events today", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .width(4.dp)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Brush.verticalGradient(listOf(c.info, c.secondary)))
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(nextEvent?.title ?: "", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    nextEvent?.let { "${Fmt.time(it.startAt, persian)} – ${Fmt.time(it.endAt, persian)}" } ?: "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = c.textMuted
-                                )
-                            }
-                            Pill("${todayEvents.size}", c.info)
-                        }
+                    if (todayEvents.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Event, null, tint = c.textMuted); Spacer(Modifier.width(10.dp)); Text(if (persian) "رویدادی برای امروز نداری" else "No events today", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(4.dp).height(44.dp).clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(c.info, c.secondary))))
+                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
+                            Text(nextEvent?.title ?: "", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(nextEvent?.let { "${Fmt.time(it.startAt, persian)} – ${Fmt.time(it.endAt, persian)}" } ?: "", style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+                        }; Pill("${todayEvents.size}", c.info)
                     }
                 }
             }
 
-            // habits
             item(key = "habits-header") { SectionHeader(if (persian) "عادت‌ها" else "Habits", action = if (persian) "همه" else "All", onAction = { onNavigate(Route.HABITS) }) }
-            item(key = "habits-card") {
-                GlassCard(Modifier.fillMaxWidth(), glow = c.success) {
-                    if (habits.isEmpty()) {
-                        Text(if (persian) "هنوز عادتی نداری" else "No habits yet", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            ProgressRing(progress = if (habits.isEmpty()) 0f else habitDoneToday.toFloat() / habits.size, size = 54.dp, stroke = 6.dp, color = c.success)
-                            Spacer(Modifier.width(14.dp))
-                            Text("$habitDoneToday/${habits.size} ${if (persian) "چک‌این" else "check-ins"}", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
-                        }
-                    }
+            item(key = "habits-card") { GlassCard(Modifier.fillMaxWidth(), glow = c.success) {
+                if (habits.isEmpty()) Text(if (persian) "هنوز عادتی نداری" else "No habits yet", style = MaterialTheme.typography.bodyMedium, color = c.textMuted)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    ProgressRing(habitDoneToday.toFloat() / habits.size, 54.dp, 6.dp, c.success); Spacer(Modifier.width(14.dp)); Text("$habitDoneToday/${habits.size} ${if (persian) "چک‌این" else "check-ins"}", style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
                 }
-            }
+            } }
 
-            // finance bank card
             item(key = "finance-header") { SectionHeader(if (persian) "مالی" else "Finance", action = if (persian) "جزییات" else "Details", onAction = { onNavigate(Route.FINANCE) }) }
-            item(key = "finance-card") {
-                Box(Modifier.clickable { onNavigate(Route.FINANCE) }) {
-                    FinanceBankCard(
-                        balance = bankBalance,
-                        income = bankIncome,
-                        expense = bankExpense,
-                        persian = persian,
-                    )
-                }
-            }
+            item(key = "finance-card") { Box(Modifier.clickable { onNavigate(Route.FINANCE) }) { FinanceBankCard(bankBalance, bankIncome, bankExpense, persian) } }
 
-            // fitness activity rings (advanced only)
             if (!simple) {
                 item(key = "fitness-header") { SectionHeader(if (persian) "ورزش" else "Fitness", action = if (persian) "جزییات" else "Details", onAction = { onNavigate(Route.FITNESS) }) }
-                item(key = "fitness-rings") {
-                    Box(Modifier.clickable { onNavigate(Route.FITNESS) }) {
-                        ActivityRingsCard(
-                            minutes = weekMinutes,
-                            calories = weekCalories,
-                            sessions = weekWorkouts.size,
-                            persian = persian,
-                        )
-                    }
-                }
+                item(key = "fitness-rings") { Box(Modifier.clickable { onNavigate(Route.FITNESS) }) { ActivityRingsCard(weekMinutes, weekCalories, weekWorkouts.size, persian) } }
             }
 
-            // goals (advanced only)
             if (!simple && activeGoals.isNotEmpty()) {
                 item(key = "goals-header") { SectionHeader(if (persian) "اهداف فعال" else "Active goals", action = if (persian) "همه" else "All", onAction = { onNavigate(Route.GOALS) }) }
                 items(activeGoals.take(2), key = { "goal-${it.id}" }) { goal ->
-                    val progress = remember(milestones, goal.id) {
-                        val own = milestones.filter { it.goalId == goal.id }
-                        if (own.isEmpty()) 0f else own.count { it.done }.toFloat() / own.size
-                    }
+                    val progress = remember(milestones, goal.id) { val own = milestones.filter { it.goalId == goal.id }; if (own.isEmpty()) 0f else own.count { it.done }.toFloat() / own.size }
                     GlassCard(Modifier.fillMaxWidth(), glow = c.warning, onClick = { onNavigate(Route.goal(goal.id)) }, padding = 13.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Flag, contentDescription = null, tint = c.warning, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(goal.title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = c.textMuted)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        NexoraProgressBar(progress, color = c.warning)
+                        Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.Flag, null, tint = c.warning, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(goal.title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = c.textMuted) }
+                        Spacer(Modifier.height(8.dp)); NexoraProgressBar(progress, color = c.warning)
                     }
                 }
             }
 
-            // weekly chart + modules (advanced only)
             if (!simple) {
                 item(key = "week-header") { SectionHeader(if (persian) "کارهای هفته" else "Weekly tasks") }
-                item(key = "week-chart") {
-                    GlassCard(Modifier.fillMaxWidth()) { BarChart(values = weekRatios, labels = weekLabels, height = 120.dp) }
-                }
+                item(key = "week-chart") { GlassCard(Modifier.fillMaxWidth()) { BarChart(weekRatios, weekLabels, 120.dp) } }
                 item(key = "modules-header") { SectionHeader(if (persian) "ماژول‌ها" else "Modules", action = if (persian) "همه" else "All", onAction = { onNavigate(Route.MORE) }) }
-                items(moduleRows, key = { row -> "modules-${row.first().route}" }) { row ->
+                items(moduleRows, key = { "modules-${it.first().route}" }) { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { module ->
-                            ModuleCard(
-                                icon = module.icon,
-                                title = module.title,
-                                subtitle = module.subtitle,
-                                tint = module.tint,
-                                onClick = { onNavigate(module.route) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        row.forEach { module -> ModuleCard(module.icon, module.title, module.subtitle, module.tint, { onNavigate(module.route) }, Modifier.weight(1f)) }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -461,31 +323,15 @@ fun DashboardScreen(container: AppContainer, settings: AppSettings, onNavigate: 
 @Composable
 private fun QuickAction(label: String, icon: ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
     val c = LocalNexoraColors.current
-    GlassCard(modifier = modifier, padding = 10.dp, glow = tint, onClick = onClick, shape = RoundedCornerShape(20.dp)) {
+    GlassCard(modifier, padding = 10.dp, glow = tint, onClick = onClick, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), tint.copy(alpha = 0.10f))))
-                    .border(1.dp, tint.copy(alpha = 0.45f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), tint.copy(alpha = 0.10f)))).border(1.dp, tint.copy(alpha = 0.45f), CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp)) }
+            Spacer(Modifier.height(6.dp)); Text(label, style = MaterialTheme.typography.labelSmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-data class ModuleEntry(
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector,
-    val tint: Color,
-    val route: String,
-)
+data class ModuleEntry(val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val route: String)
 
 @Composable
 fun allModules(s: com.nexora.app.i18n.AppStrings): List<ModuleEntry> {
@@ -499,11 +345,11 @@ fun allModules(s: com.nexora.app.i18n.AppStrings): List<ModuleEntry> {
             ModuleEntry(s.habits, s.habitProgress, Icons.Outlined.LocalFireDepartment, c.success, Route.HABITS),
             ModuleEntry(s.finance, s.financialOverview, Icons.Outlined.AccountBalanceWallet, c.success, Route.FINANCE),
             ModuleEntry(s.notesNav, s.emptyNotesDesc, Icons.Outlined.EditNote, c.info, Route.NOTES),
-            ModuleEntry(s.projects, s.projectsSubtitle, Icons.Outlined.FolderOpen, c.warning, Route.PROJECTS),
-            ModuleEntry(s.learning, s.learningSubtitle, Icons.Outlined.MenuBook, c.secondary, Route.LEARNING),
-            ModuleEntry(s.life, s.lifeSubtitle, Icons.Outlined.Settings, c.info, Route.LIFE),
-            ModuleEntry(s.analytics, s.analyticsSubtitle, Icons.Outlined.Analytics, c.primary, Route.ANALYTICS),
-            ModuleEntry(s.shopping, s.shoppingSubtitle, Icons.Outlined.ShoppingCart, c.danger, Route.MORE),
+            ModuleEntry(s.projects, s.noProjectsDesc, Icons.Outlined.FolderOpen, c.warning, Route.PROJECTS),
+            ModuleEntry(s.learning, s.noLearningDesc, Icons.Outlined.MenuBook, c.secondary, Route.LEARNING),
+            ModuleEntry(s.life, s.noLifeItemsDesc, Icons.Outlined.Settings, c.info, Route.LIFE),
+            ModuleEntry(s.analytics, s.noDataDesc, Icons.Outlined.Analytics, c.primary, Route.ANALYTICS),
+            ModuleEntry(s.shoppingList, s.noLifeItemsDesc, Icons.Outlined.ShoppingCart, c.danger, Route.MORE),
         )
     }
 }
