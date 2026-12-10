@@ -41,10 +41,10 @@ import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.LocalNexoraColors
+import com.nexora.app.design.ModuleLaunchCard
 import com.nexora.app.design.NexoraScreenPadding
 import com.nexora.app.design.NexoraSpacing
 import com.nexora.app.design.PremiumHeroCard
-import com.nexora.app.design.PremiumNavCard
 import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.i18n.LocalStrings
 
@@ -124,7 +124,14 @@ fun MoreScreen(settings: AppSettings, onNavigate: (String) -> Unit) {
             items(moduleRows, key = { row -> row.joinToString("|") { it.route } }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NexoraSpacing.sm)) {
                     row.forEach { module ->
-                        PremiumNavCard(module.icon, module.title, module.subtitle, module.tint, { onNavigate(module.route) }, Modifier.weight(1f))
+                        ModuleLaunchCard(
+                            icon = module.icon,
+                            title = module.title,
+                            subtitle = module.subtitle,
+                            tint = module.tint,
+                            onClick = { onNavigate(module.route) },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
