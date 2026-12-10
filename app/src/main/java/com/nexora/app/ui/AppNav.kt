@@ -157,7 +157,23 @@ fun NexoraRoot(
 }
 
 private fun NavHostController.goTab(route: String) {
-    navigate(route) { popUpTo(Route.DASHBOARD) { saveState = true }; launchSingleTop = true; restoreState = true }
+    if (route == Route.DASHBOARD) {
+        // Dashboard is the graph root. Always pop back to the existing root entry
+        // instead of trying to restore a second dashboard destination.
+        if (!popBackStack(Route.DASHBOARD, inclusive = false)) {
+            navigate(Route.DASHBOARD) {
+                popUpTo(Route.DASHBOARD) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+        return
+    }
+
+    navigate(route) {
+        popUpTo(Route.DASHBOARD) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 @Composable
