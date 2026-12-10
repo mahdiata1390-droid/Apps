@@ -29,11 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/**
- * A task-specific command card for the new NEXORA visual language.
- * It intentionally accepts display values instead of entities so it can be reused
- * by the full and simple task experiences without coupling to the database layer.
- */
+/** Task-specific command card shared by the full and simple task experiences. */
 @Composable
 fun FocusTodayCard(
     title: String,
@@ -43,10 +39,14 @@ fun FocusTodayCard(
     overdue: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    completedLabel: String = "انجام‌شده",
+    remainingLabel: String = "باقی‌مانده",
+    overdueLabel: String = "عقب‌افتاده",
+    emptyMessage: String = "روز خلوتی پیش رو داری",
+    finishedMessage: String = "همه کارهای مهم انجام شده",
 ) {
     val c = LocalNexoraColors.current
-    val safeTotal = total.coerceAtLeast(1)
-    val progress = (completed.toFloat() / safeTotal).coerceIn(0f, 1f)
+    val progress = if (total <= 0) 0f else (completed.toFloat() / total).coerceIn(0f, 1f)
     val accent = if (total > 0 && completed >= total) c.success else c.primary
 
     Box(
@@ -55,11 +55,7 @@ fun FocusTodayCard(
             .clip(NexoraRadii.hero)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(
-                        c.surfaceHigh,
-                        accent.copy(alpha = .18f),
-                        c.surface,
-                    )
+                    colors = listOf(c.surfaceHigh, accent.copy(alpha = .18f), c.surface)
                 )
             )
             .border(1.dp, accent.copy(alpha = .34f), NexoraRadii.hero)
@@ -77,20 +73,17 @@ fun FocusTodayCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (progress >= 1f) Icons.Outlined.CheckCircle else Icons.Outlined.Bolt,
+                        imageVector = if (progress >= 1f && total > 0) Icons.Outlined.CheckCircle else Icons.Outlined.Bolt,
                         contentDescription = null,
                         tint = accent,
                         modifier = Modifier.size(25.dp),
                     )
                 }
                 Column(Modifier.weight(1f).padding(horizontal = NexoraSpacing.sm)) {
+                    Text(title, style = MaterialTheme.typography.labelLarge, color = c.textMuted)
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = c.textMuted,
-                    )
-                    Text(
-                        text = focusTask?.takeIf { it.isNotBlank() } ?: if (total == 0) "روز خلوتی پیش رو داری" else "همه کارهای مهم انجام شده",
+                        text = focusTask?.takeIf { it.isNotBlank() }
+                            ?: if (total == 0) emptyMessage else finishedMessage,
                         style = MaterialTheme.typography.titleMedium,
                         color = c.textPrimary,
                         fontWeight = FontWeight.Bold,
@@ -114,23 +107,13 @@ fun FocusTodayCard(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(NexoraSpacing.sm),
             ) {
+                FocusMetric(c.success, completed.toString(), completedLabel, Modifier.weight(1f))
+                FocusMetric(c.secondary, (total - completed).coerceAtLeast(0).toString(), remainingLabel, Modifier.weight(1f))
                 FocusMetric(
-                    iconTint = c.success,
-                    value = completed.toString(),
-                    label = "انجام‌شده",
-                    modifier = Modifier.weight(1f),
-                )
-                FocusMetric(
-                    iconTint = c.secondary,
-                    value = (total - completed).coerceAtLeast(0).toString(),
-                    label = "باقی‌مانده",
-                    modifier = Modifier.weight(1f),
-                )
-                FocusMetric(
-                    iconTint = if (overdue > 0) c.danger else c.textMuted,
-                    value = overdue.toString(),
-                    label = "عقب‌افتاده",
-                    modifier = Modifier.weight(1f),
+                    if (overdue > 0) c.danger else c.textMuted,
+                    overdue.toString(),
+                    overdueLabel,
+                    Modifier.weight(1f),
                 )
             }
         }
@@ -153,32 +136,14 @@ private fun FocusMetric(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier
-                .size(25.dp)
-                .clip(CircleShape)
-                .background(iconTint.copy(alpha = .15f)),
+            Modifier.size(25.dp).clip(CircleShape).background(iconTint.copy(alpha = .15f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Schedule,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(14.dp),
-            )
+            Icon(Icons.Outlined.Schedule, null, Modifier.size(14.dp), iconTint)
         }
         Column(Modifier.padding(start = NexoraSpacing.xs)) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelLarge,
-                color = c.textPrimary,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = c.textMuted,
-                maxLines = 1,
-            )
+            Text(value, style = MaterialTheme.typography.labelLarge, color = c.textPrimary, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = c.textMuted, maxLines = 1)
         }
     }
 }

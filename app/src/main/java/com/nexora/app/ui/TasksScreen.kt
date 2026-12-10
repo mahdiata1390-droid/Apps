@@ -50,12 +50,11 @@ import com.nexora.app.data.prefs.AppSettings
 import com.nexora.app.design.CircleIconButton
 import com.nexora.app.design.ChoiceChips
 import com.nexora.app.design.ConfirmDialog
+import com.nexora.app.design.FocusTodayCard
 import com.nexora.app.design.GlassCard
 import com.nexora.app.design.IconAction
 import com.nexora.app.design.LocalNexoraColors
 import com.nexora.app.design.NexoraTextField
-import com.nexora.app.design.PremiumHeroCard
-import com.nexora.app.design.PremiumMetric
 import com.nexora.app.design.PremiumPageTitle
 import com.nexora.app.design.SearchField
 import com.nexora.app.i18n.LocalStrings
@@ -85,6 +84,15 @@ fun TasksScreen(container: AppContainer, settings: AppSettings) {
         tasks.filter { it.dueAt != null && Dates.isToday(it.dueAt!!) }
     }
     val doneToday = remember(todayTasks) { todayTasks.count { it.completed } }
+    val focusTask = remember(todayTasks) {
+        todayTasks
+            .asSequence()
+            .filterNot { it.completed }
+            .sortedWith(compareByDescending<TaskEntity> { it.priority == Priority.URGENT.name }
+                .thenByDescending { it.priority == Priority.HIGH.name }
+                .thenBy { it.dueAt ?: Long.MAX_VALUE })
+            .firstOrNull()
+    }
     val overdueAll = remember(tasks, todayStart) {
         tasks.filter { !it.completed && it.dueAt != null && it.dueAt!! < now && !Dates.isToday(it.dueAt!!) }
     }
@@ -124,18 +132,25 @@ fun TasksScreen(container: AppContainer, settings: AppSettings) {
                 }
             }
 
-            item(key = "hero") {
-                PremiumHeroCard(
-                    eyebrow = s.dailyProgress,
-                    value = "$doneToday/${todayTasks.size}",
-                    supporting = if (todayTasks.isEmpty()) s.emptyTasksDesc
-                    else "$doneToday ${s.completedOfTotal} ${todayTasks.size}",
-                    icon = Icons.Outlined.TaskAlt,
-                    footer = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PremiumMetric(s.today, "${todayTasks.count { !it.completed }}", c.info, Modifier.weight(1f))
-                            PremiumMetric(s.overdue, "${overdueAll.size}", c.danger, Modifier.weight(1f))
-                            PremiumMetric(s.completed, "${tasks.count { it.completed }}", c.success, Modifier.weight(1f))
+            item(key = "focus-today") {
+                FocusTodayCard(
+                    title = s.dailyProgress,
+                    focusTask = focusTask?.title,
+                    completed = doneToday,
+                    total = todayTasks.size,
+                    overdue = overdueAll.size,
+                    completedLabel = s.completed,
+                    remainingLabel = s.upcoming,
+                    overdueLabel = s.overdue,
+                    emptyMessage = s.emptyTasksDesc,
+                    finishedMessage = s.completed,
+                    onClick = {
+                        if (focusTask != null) {
+                            editing = focusTask
+                            showEditor = true
+                        } else {
+                            editing = null
+                            showEditor = true
                         }
                     }
                 )
@@ -152,9 +167,7 @@ fun TasksScreen(container: AppContainer, settings: AppSettings) {
             if (overdueAll.isNotEmpty() && filter != TaskFilter.OVERDUE) {
                 item(key = "overdue-banner") {
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                             .background(c.danger.copy(alpha = 0.12f))
                             .clickable { scope.launch { container.tasks.rescheduleOverdueToToday() } }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
@@ -262,9 +275,7 @@ fun TaskEditorSheet(
                     color = if (dueAt == null) c.textMuted else c.textPrimary
                 )
             }
-            if (dueAt != null) {
-                IconAction(Icons.Outlined.Clear, { dueAt = null; reminderEnabled = false }, c.textMuted)
-            }
+            if (dueAt != null) IconAction(Icons.Outlined.Clear, { dueAt = null; reminderEnabled = false }, c.textMuted)
         }
         Spacer(Modifier.height(14.dp))
         Text(s.reminder, style = MaterialTheme.typography.labelLarge, color = c.textMuted)
@@ -287,47 +298,29 @@ fun TaskEditorSheet(
         }
         Spacer(Modifier.height(6.dp))
         checklist.forEachIndexed { index, item ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            checklist = checklist.toMutableList().also { it[index] = item.copy(done = !item.done) }
-                        },
+                    Modifier.size(24.dp).clip(CircleShape).clickable {
+                        checklist = checklist.toMutableList().also { it[index] = item.copy(done = !item.done) }
+                    },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         if (item.done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                        contentDescription = null,
-                        tint = if (item.done) c.success else c.textMuted,
-                        modifier = Modifier.size(20.dp)
+                        null,
+                        Modifier.size(20.dp),
+                        if (item.done) c.success else c.textMuted
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    item.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (item.done) c.textMuted else c.textPrimary,
-                    modifier = Modifier.weight(1f)
-                )
+                Text(item.text, style = MaterialTheme.typography.bodyMedium, color = if (item.done) c.textMuted else c.textPrimary, modifier = Modifier.weight(1f))
                 IconAction(Icons.Outlined.Clear, { checklist = checklist.toMutableList().also { it.removeAt(index) } }, c.textMuted, contentDescription = null, modifier = Modifier.size(28.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                NexoraTextField(newItem, { newItem = it }, s.addSubtaskPlaceholder)
-            }
+            Box(Modifier.weight(1f)) { NexoraTextField(newItem, { newItem = it }, s.addSubtaskPlaceholder) }
             CircleIconButton(Icons.Outlined.Add, {
-                if (newItem.isNotBlank()) {
-                    checklist = checklist + ChecklistItem(newItem.trim())
-                    newItem = ""
-                }
+                if (newItem.isNotBlank()) { checklist = checklist + ChecklistItem(newItem.trim()); newItem = "" }
             }, tint = c.primary, size = 44.dp)
         }
         Spacer(Modifier.height(18.dp))
@@ -339,21 +332,13 @@ fun TaskEditorSheet(
                 val base = task ?: TaskEntity(title = "")
                 val reminderAt = if (reminderEnabled && dueAt != null) dueAt!! - reminderMinutes * 60_000L else null
                 val built = base.copy(
-                    title = title.trim(),
-                    description = description.trim(),
-                    priority = priority,
-                    dueAt = dueAt,
-                    reminderAt = reminderAt,
-                    recurrence = recurrence,
-                    category = category.trim(),
-                    checklist = checklist,
+                    title = title.trim(), description = description.trim(), priority = priority,
+                    dueAt = dueAt, reminderAt = reminderAt, recurrence = recurrence,
+                    category = category.trim(), checklist = checklist,
                     goalId = task?.goalId ?: presetGoalId,
                     projectId = task?.projectId ?: presetProjectId,
                 )
-                scope.launch {
-                    container.tasks.save(built)
-                    onSaved()
-                }
+                scope.launch { container.tasks.save(built); onSaved() }
                 toast(context, s.taskSaved)
             },
             onCancel = onDismiss
@@ -361,16 +346,13 @@ fun TaskEditorSheet(
         if (task != null) {
             Spacer(Modifier.height(10.dp))
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.danger.copy(alpha = 0.12f))
-                    .clickable { confirmDelete = true }
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(c.danger.copy(alpha = 0.12f)).clickable { confirmDelete = true }
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Delete, contentDescription = null, tint = c.danger, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Delete, null, Modifier.size(18.dp), c.danger)
                 Spacer(Modifier.width(6.dp))
                 Text(s.delete, style = MaterialTheme.typography.labelLarge, color = c.danger)
             }
@@ -379,9 +361,7 @@ fun TaskEditorSheet(
 
     if (showDatePicker) {
         DateTimePickerDialog(
-            initialMillis = dueAt ?: Dates.now(),
-            persian = persian,
-            includeTime = true,
+            initialMillis = dueAt ?: Dates.now(), persian = persian, includeTime = true,
             onDismiss = { showDatePicker = false },
             onConfirm = { dueAt = it; showDatePicker = false }
         )
@@ -389,14 +369,9 @@ fun TaskEditorSheet(
 
     if (confirmDelete && task != null) {
         ConfirmDialog(
-            title = s.deleteTask,
-            message = s.deleteTaskMessage,
-            confirmLabel = s.delete,
+            title = s.deleteTask, message = s.deleteTaskMessage, confirmLabel = s.delete,
             dismissLabel = s.cancel,
-            onConfirm = {
-                scope.launch { container.tasks.delete(task.id) }
-                onSaved()
-            },
+            onConfirm = { scope.launch { container.tasks.delete(task.id) }; onSaved() },
             onDismiss = { confirmDelete = false }
         )
     }
