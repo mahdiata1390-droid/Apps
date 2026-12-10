@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,6 +51,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
     var errorText by remember { mutableStateOf<String?>(null) }
     var listening by remember { mutableStateOf(false) }
     val voice = remember { VoiceInput(context) }
+    val cloudMode = settings.aiUseCloud && settings.cloudAiConfigured
 
     DisposableEffect(Unit) { onDispose { voice.close() } }
     LaunchedEffect(messages.size, busy, actions.size) {
@@ -68,7 +70,7 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
                 container.aiMessageDao.insert(AiMessageEntity(role = "user", content = text))
                 val snapshot = loadSnapshot(container)
                 val localReply = LocalAssistant(snapshot, settings.persian, settings.simpleMode, settings.profileName).answer(text)
-                val reply = if (settings.aiUseCloud && settings.cloudAiConfigured) {
+                val reply = if (cloudMode) {
                     CloudAssistant(settings).complete(
                         cloudSystemPrompt(settings.persian),
                         "${cloudContext(snapshot, settings.persian, settings.aiAllowFinance)}\n\n$text",
@@ -105,22 +107,66 @@ fun AssistantScreen(container: AppContainer, settings: AppSettings, onBack: () -
 
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         PageHeader(s.aiTitle, s.aiSubtitle, onBack = onBack) {
-            Pill(if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudMode else s.aiLocalMode, if (settings.aiUseCloud && settings.cloudAiConfigured) c.info else c.success)
+            Pill(if (cloudMode) s.aiCloudMode else s.aiLocalMode, if (cloudMode) c.info else c.success)
             if (messages.isNotEmpty()) CircleIconButton(icon = Icons.Outlined.Delete, onClick = { scope.launch { container.aiMessageDao.deleteAll() }; actions = emptyList() }, size = 34.dp, tint = c.textMuted)
         }
-        LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item("banner") { InfoBanner(if (settings.aiUseCloud && settings.cloudAiConfigured) Icons.Outlined.Cloud else Icons.Outlined.Info, if (settings.aiUseCloud && settings.cloudAiConfigured) s.aiCloudNote else s.aiModeLocalNote, tint = if (settings.aiUseCloud && settings.cloudAiConfigured) c.info else c.success) }
+        LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item("command-deck") {
+                AssistantCommandDeck(
+                    title = if (listening) (if (settings.persian) "دارم گوش می‌دم" else "Listening") else s.aiTitle,
+                    subtitle = when {
+                        listening -> if (settings.persian) "صحبت کن؛ متن روی کادر پایین ظاهر می‌شود." else "Speak now; the transcript appears below."
+                        cloudMode -> s.aiCloudNote
+                        else -> s.aiModeLocalNote
+                    },
+                    listening = listening,
+                    cloud = cloudMode,
+                )
+            }
             if (messages.isEmpty()) {
-                item("welcome") { GlassCard(Modifier.fillMaxWidth(), glow = c.primary) { Row(verticalAlignment = Alignment.Top) { Icon(Icons.Outlined.Psychology, null, tint = c.glow); Spacer(Modifier.width(10.dp)); Text(s.aiWelcome, color = c.textSecondary) } } }
+                item("welcome") {
+                    GlassCard(Modifier.fillMaxWidth(), glow = c.primary) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Outlined.Psychology, null, tint = c.glow)
+                            Spacer(Modifier.width(10.dp))
+                            Text(s.aiWelcome, color = c.textSecondary)
+                        }
+                    }
+                }
                 item("suggestions") {
-                    val prompts = if (settings.simpleMode) listOf(if (settings.persian) "کارهای امروز من چیه؟" else "What is on today?", if (settings.persian) "۳۰ دقیقه پیاده‌روی کردم" else "I walked for 30 minutes", if (settings.persian) "۵۰ هزار تومان درآمد داشتم" else "I earned 50", if (settings.persian) "خلاصه مالی" else "Money summary") else listOf(s.quickOrganizeDay, s.quickWeeklyPlan, s.quickOverdue, s.quickProductivity, s.quickGoals, s.quickFinances, s.quickSummarize, s.quickNotes)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { prompts.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { p -> GlassCard(Modifier.weight(1f), padding = 10.dp, onClick = { send(p) }) { Text(p, style = MaterialTheme.typography.labelMedium, color = c.textSecondary) } }; if (row.size == 1) Spacer(Modifier.weight(1f)) } } }
+                    val prompts = if (settings.simpleMode) listOf(
+                        if (settings.persian) "کارهای امروز من چیه؟" else "What is on today?",
+                        if (settings.persian) "۳۰ دقیقه پیاده‌روی کردم" else "I walked for 30 minutes",
+                        if (settings.persian) "۵۰ هزار تومان درآمد داشتم" else "I earned 50",
+                        if (settings.persian) "خلاصه مالی" else "Money summary",
+                    ) else listOf(s.quickOrganizeDay, s.quickWeeklyPlan, s.quickOverdue, s.quickProductivity, s.quickGoals, s.quickFinances, s.quickSummarize, s.quickNotes)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        prompts.chunked(2).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { p ->
+                                    GlassCard(Modifier.weight(1f), padding = 10.dp, onClick = { send(p) }) {
+                                        Text(p, style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
+                                    }
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
             items(messages, key = { it.id }) { message ->
                 val user = message.role == "user"
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
-                    Box(Modifier.fillMaxWidth(.92f).clip(RoundedCornerShape(18.dp)).background(if (user) c.primary.copy(.9f) else c.surface.copy(.85f)).padding(12.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(.92f)
+                            .clip(RoundedCornerShape(if (user) 22.dp else 24.dp))
+                            .background(
+                                if (user) Brush.linearGradient(listOf(c.primary, c.primaryDeep))
+                                else Brush.linearGradient(listOf(c.surfaceHigh.copy(.92f), c.surface.copy(.86f)))
+                            )
+                            .padding(13.dp)
+                    ) {
                         if (user) Text(message.content, color = Color.White)
                         else TypewriterText(message.content, color = c.textPrimary, enabled = message.id == messages.lastOrNull()?.id)
                     }
